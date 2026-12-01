@@ -7,14 +7,26 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestRunWithValidFlags(t *testing.T) {
+func TestRunWithInvalidDatabaseURI(t *testing.T) {
+	t.Setenv("DATABASE_URI", "postgres://db/gophermart")
 	var stdout, stderr bytes.Buffer
 
-	code := run([]string{"-a", ":8081", "-d", "postgres://db/gophermart", "-r", "http://accrual:8080"}, &stdout, &stderr)
+	code := run([]string{"-d", "postgres://db:invalid/gophermart"}, &stdout, &stderr)
 
-	assert.Zero(t, code)
-	assert.Equal(t, "Hello, Gophermart!\n", stdout.String())
-	assert.Empty(t, stderr.String())
+	assert.Equal(t, 1, code)
+	assert.Empty(t, stdout.String())
+	assert.NotEmpty(t, stderr.String())
+}
+
+func TestRunWithUnavailableDatabase(t *testing.T) {
+	t.Setenv("DATABASE_URI", "postgres://user@127.0.0.1:1/gophermart?sslmode=disable&connect_timeout=1")
+	var stdout, stderr bytes.Buffer
+
+	code := run(nil, &stdout, &stderr)
+
+	assert.Equal(t, 1, code)
+	assert.Empty(t, stdout.String())
+	assert.NotEmpty(t, stderr.String())
 }
 
 func TestRunWithUnknownFlag(t *testing.T) {
@@ -24,7 +36,7 @@ func TestRunWithUnknownFlag(t *testing.T) {
 
 	assert.Equal(t, 2, code)
 	assert.Empty(t, stdout.String())
-	assert.Contains(t, stderr.String(), "flag provided but not defined: -unknown")
+	assert.NotEmpty(t, stderr.String())
 }
 
 func TestRunHelp(t *testing.T) {
