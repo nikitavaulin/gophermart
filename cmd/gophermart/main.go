@@ -8,19 +8,28 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
+	"go.uber.org/zap"
+
 	"github.com/nikitavaulin/gophermart/internal/config"
+	"github.com/nikitavaulin/gophermart/internal/httpapi"
+	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
 )
 
 const databaseStartupTimeout = 5 * time.Second
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
 }
 
-func run(args []string, stdout, stderr io.Writer) int {
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	cfg, err := config.Load(args, os.LookupEnv)
 	if errors.Is(err, flag.ErrHelp) {
 		config.PrintUsage(stdout)
@@ -31,8 +40,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), databaseStartupTimeout)
-	pool, err := postgres.Open(ctx, cfg.DatabaseURI)
+	dbCtx, cancel := context.WithTimeout(ctx, databaseStartupTimeout)
+	pool, err := postgres.Open(dbCtx, cfg.DatabaseURI)
 	cancel()
 	if err != nil {
 		fmt.Fprintf(stderr, "gophermart: %v\n", err)
@@ -40,6 +49,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	defer pool.Close()
 
-	fmt.Fprintln(stdout, "Hello, Gophermart!")
+	log, err := logger.Get()
+	if err != nil {
+		fmt.Fprintf(stderr, "gophermart: %v\n", err)
+		return 1
+	}
+	defer func() { _ = log.Sync() }()
+
+	server := httpapi.NewServer(cfg.RunAddress)
+	server.RegisterRouter(httpapi.NewRouter())
+	if err := server.Run(ctx); err != nil {
+		log.Error("HTTP server failed", zap.Error(err))
+		return 1
+	}
 	return 0
 }
