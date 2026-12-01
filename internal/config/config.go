@@ -2,12 +2,16 @@
 package config
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 )
 
 const defaultRunAddress = ":8080"
+
+// ErrInvalidArguments indicates that the command-line arguments could not be parsed.
+var ErrInvalidArguments = errors.New("invalid command-line arguments")
 
 // Config contains the settings needed to start Gophermart.
 type Config struct {
@@ -35,10 +39,13 @@ func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) 
 	flags := newFlagSet(&cfg, io.Discard)
 
 	if err := flags.Parse(args); err != nil {
-		return Config{}, fmt.Errorf("parse configuration flags: %w", err)
+		if err == flag.ErrHelp {
+			return Config{}, err
+		}
+		return Config{}, fmt.Errorf("%w: %v", ErrInvalidArguments, err)
 	}
 	if flags.NArg() != 0 {
-		return Config{}, fmt.Errorf("parse configuration flags: unexpected positional arguments")
+		return Config{}, fmt.Errorf("%w: unexpected positional arguments", ErrInvalidArguments)
 	}
 
 	return cfg, nil

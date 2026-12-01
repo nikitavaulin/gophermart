@@ -95,29 +95,25 @@ func TestLoadRejectsInvalidArguments(t *testing.T) {
 	tests := []struct {
 		name string
 		args []string
-		want string
 	}{
 		{
 			name: "unknown flag",
 			args: []string{"-unknown"},
-			want: "flag provided but not defined: -unknown",
 		},
 		{
 			name: "missing flag value",
 			args: []string{"-a"},
-			want: "flag needs an argument: -a",
 		},
 		{
 			name: "positional argument",
 			args: []string{"unexpected", "-a", ":8081"},
-			want: "unexpected positional arguments",
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := config.Load(tt.args, noEnv)
-			require.ErrorContains(t, err, tt.want)
+			require.ErrorIs(t, err, config.ErrInvalidArguments)
 		})
 	}
 }
