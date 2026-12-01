@@ -35,6 +35,16 @@ make run
 
 Явно переданный флаг переопределяет значение переменной окружения.
 
-`make test` запускает тесты, `make build` собирает бинарник, `make migration-create NAME=add_example` создаёт пару SQL-файлов, а `make migrate-down` откатывает последнюю миграцию.
+### Команды Makefile
+
+| Команда | Описание |
+| --- | --- |
+| `make compose-up` | Запускает локальный PostgreSQL через Docker Compose и ждёт его готовности. |
+| `make migrate-up` | Применяет все неприменённые миграции. |
+| `make run` | Запускает «Гофермарт» через `go run`. |
+| `make test` | Запускает тесты проекта. |
+| `make build` | Собирает исполняемый файл в `cmd/gophermart`. |
+| `make migration-create NAME=add_example` | Создаёт пару SQL-файлов для применения и отката новой миграции. |
+| `make migrate-down` | Откатывает последнюю применённую миграцию. |
 
 [Техническое задание](SPECIFICATION.md) · [Архитектура](docs/ARCHITECTURE.md)
