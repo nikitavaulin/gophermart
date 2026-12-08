@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"strconv"
 )
 
 const defaultRunAddress = ":8080"
@@ -18,11 +19,13 @@ type Config struct {
 	RunAddress           string
 	DatabaseURI          string
 	AccrualSystemAddress string
+	JWTSecret            string
+	CookieSecure         bool
 }
 
 // Load reads flags from args and environment variables through lookupEnv.
 // Explicit flags take precedence over environment values, including empty values.
-// When unset, RunAddress defaults to ":8080" and the other fields default to empty strings.
+// RunAddress defaults to ":8080" and CookieSecure defaults to true.
 func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) {
 	runAddress, ok := lookupEnv("RUN_ADDRESS")
 	if !ok {
@@ -30,11 +33,14 @@ func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) 
 	}
 	databaseURI, _ := lookupEnv("DATABASE_URI")
 	accrualAddress, _ := lookupEnv("ACCRUAL_SYSTEM_ADDRESS")
+	jwtSecret, _ := lookupEnv("JWT_SECRET")
 
 	cfg := Config{
 		RunAddress:           runAddress,
 		DatabaseURI:          databaseURI,
 		AccrualSystemAddress: accrualAddress,
+		JWTSecret:            jwtSecret,
+		CookieSecure:         true,
 	}
 	flags := newFlagSet(&cfg, io.Discard)
 
@@ -46,6 +52,13 @@ func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) 
 	}
 	if flags.NArg() != 0 {
 		return Config{}, fmt.Errorf("%w: unexpected positional arguments", ErrInvalidArguments)
+	}
+	if value, ok := lookupEnv("COOKIE_SECURE"); ok {
+		secure, err := strconv.ParseBool(value)
+		if err != nil {
+			return Config{}, fmt.Errorf("%w: COOKIE_SECURE must be a boolean", ErrInvalidArguments)
+		}
+		cfg.CookieSecure = secure
 	}
 
 	return cfg, nil

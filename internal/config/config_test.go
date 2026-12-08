@@ -123,6 +123,35 @@ func TestLoadHelp(t *testing.T) {
 	require.ErrorIs(t, err, flag.ErrHelp)
 }
 
+func TestLoadCookieSettings(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		env    map[string]string
+		secure bool
+	}{
+		{name: "secure by default", secure: true},
+		{name: "explicit local HTTP", env: map[string]string{
+			"COOKIE_SECURE": "false",
+			"JWT_SECRET":    "local-secret",
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := config.Load(nil, func(key string) (string, bool) {
+				value, ok := tt.env[key]
+				return value, ok
+			})
+			require.NoError(t, err)
+			assert.Equal(t, tt.secure, cfg.CookieSecure)
+			assert.Equal(t, tt.env["JWT_SECRET"], cfg.JWTSecret)
+		})
+	}
+
+	_, err := config.Load(nil, func(key string) (string, bool) {
+		return "invalid", key == "COOKIE_SECURE"
+	})
+	require.ErrorIs(t, err, config.ErrInvalidArguments)
+}
+
 func noEnv(string) (string, bool) {
 	return "", false
 }
