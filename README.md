@@ -18,6 +18,16 @@
 
 Понадобятся Go, Make, Docker Compose и CLI `migrate`. Из корня проекта выполни:
 
+```powershell
+# Сгенерировать ключ для текущей локальной сессии.
+$jwtKey = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($jwtKey)
+$rng.Dispose()
+$env:JWT_SECRET = [Convert]::ToBase64String($jwtKey)
+$env:COOKIE_SECURE = 'false'
+```
+
 ```sh
 make compose-up
 make migrate-up
@@ -33,8 +43,14 @@ make run
 | `RUN_ADDRESS` | `-a` | Адрес и порт HTTP-сервера. По умолчанию `:8080`. |
 | `DATABASE_URI` | `-d` | Строка подключения к PostgreSQL. |
 | `ACCRUAL_SYSTEM_ADDRESS` | `-r` | Адрес сервиса расчёта начислений. |
+| `JWT_SECRET` | — | Обязательный секрет для HS256 длиной не менее 32 байт. Используй один случайно сгенерированный ключ для всех экземпляров сервиса. |
+| `COOKIE_SECURE` | — | По умолчанию `true`. Для локального HTTP задай `false`. |
 
 Явно переданный флаг переопределяет значение переменной окружения.
+
+### Регистрация
+
+`POST /api/user/register` принимает JSON с полями `login` и `password`. Максимальная длина пароля — 72 байта. При успешной регистрации сервер возвращает `200 OK` и устанавливает cookie `session` с JWT на один час.
 
 ### Команды Makefile
 

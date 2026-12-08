@@ -14,10 +14,14 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/config"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
+	users_repository "github.com/nikitavaulin/gophermart/internal/repository/users"
+	users_service "github.com/nikitavaulin/gophermart/internal/service/users"
+	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
 )
 
 const databaseStartupTimeout = 5 * time.Second
@@ -39,6 +43,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "gophermart: %v\n", err)
 		return 2
 	}
+	jwtManager, err := auth.NewJWTManager(cfg.JWTSecret)
+	if err != nil {
+		fmt.Fprintf(stderr, "gophermart: %v\n", err)
+		return 2
+	}
 
 	dbCtx, cancel := context.WithTimeout(ctx, databaseStartupTimeout)
 	pool, err := postgres.Open(dbCtx, cfg.DatabaseURI)
@@ -56,8 +65,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = log.Sync() }()
 
+	usersRepository := users_repository.New(pool)
+	usersService := users_service.New(usersRepository, jwtManager)
+	usersTransport := users_transport_http.New(usersService, cfg.CookieSecure, log.Logger)
+
 	server := httpserver.NewServer(cfg.RunAddress)
-	server.RegisterRouter(httpserver.NewRouter())
+	server.RegisterRouter(httpserver.NewRouter(usersTransport.Routes()...))
 	if err := server.Run(ctx); err != nil {
 		log.Error("HTTP server failed", zap.Error(err))
 		return 1

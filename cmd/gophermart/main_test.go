@@ -2,12 +2,14 @@ package main
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestRunWithInvalidDatabaseURI(t *testing.T) {
+	t.Setenv("JWT_SECRET", strings.Repeat("s", 32))
 	t.Setenv("DATABASE_URI", "postgres://db/gophermart")
 	var stdout, stderr bytes.Buffer
 
@@ -19,6 +21,7 @@ func TestRunWithInvalidDatabaseURI(t *testing.T) {
 }
 
 func TestRunWithUnavailableDatabase(t *testing.T) {
+	t.Setenv("JWT_SECRET", strings.Repeat("s", 32))
 	t.Setenv("DATABASE_URI", "postgres://user@127.0.0.1:1/gophermart?sslmode=disable&connect_timeout=1")
 	var stdout, stderr bytes.Buffer
 
@@ -41,6 +44,7 @@ func TestRunWithUnknownFlag(t *testing.T) {
 
 func TestRunHelp(t *testing.T) {
 	t.Setenv("DATABASE_URI", "postgres://user:example-password@db/gophermart")
+	t.Setenv("JWT_SECRET", "example-jwt-secret")
 	var stdout, stderr bytes.Buffer
 
 	code := run(t.Context(), []string{"-h"}, &stdout, &stderr)
@@ -52,4 +56,15 @@ func TestRunHelp(t *testing.T) {
 	assert.Contains(t, stdout.String(), "-d string")
 	assert.Contains(t, stdout.String(), "-r string")
 	assert.NotContains(t, stdout.String(), "example-password")
+	assert.NotContains(t, stdout.String(), "example-jwt-secret")
+}
+
+func TestRunRequiresJWTSecret(t *testing.T) {
+	t.Setenv("JWT_SECRET", "")
+	var stdout, stderr bytes.Buffer
+
+	code := run(t.Context(), nil, &stdout, &stderr)
+
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr.String(), "JWT_SECRET")
 }
