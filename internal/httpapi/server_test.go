@@ -16,9 +16,9 @@ func TestServerUsesRouter(t *testing.T) {
 	router.RegisterRoutes([]Route{{
 		Method: http.MethodGet,
 		Path:   "/example",
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		Handler: func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
-		}),
+		},
 	}})
 
 	server := NewServer("127.0.0.1:8081")

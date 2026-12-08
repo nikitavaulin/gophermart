@@ -25,16 +25,16 @@ func TestRouterRoutesByMethod(t *testing.T) {
 		{
 			Method: http.MethodGet,
 			Path:   "/orders",
-			Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			Handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNoContent)
-			}),
+			},
 		},
 		{
 			Method: http.MethodPost,
 			Path:   "/orders",
-			Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			Handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusAccepted)
-			}),
+			},
 		},
 	})
 

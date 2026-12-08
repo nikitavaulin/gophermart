@@ -6,8 +6,5 @@ import "net/http"
 type Route struct {
 	Method  string
 	Path    string
-	Handler http.Handler
+	Handler http.HandlerFunc
 }
-
-// apiRoutes lists the routes served by Gophermart.
-var apiRoutes = []Route{}
