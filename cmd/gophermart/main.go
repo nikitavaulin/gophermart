@@ -15,7 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/nikitavaulin/gophermart/internal/config"
-	"github.com/nikitavaulin/gophermart/internal/httpapi"
+	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
 )
@@ -56,8 +56,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = log.Sync() }()
 
-	server := httpapi.NewServer(cfg.RunAddress)
-	server.RegisterRouter(httpapi.NewRouter())
+	server := httpserver.NewServer(cfg.RunAddress)
+	server.RegisterRouter(httpserver.NewRouter())
 	if err := server.Run(ctx); err != nil {
 		log.Error("HTTP server failed", zap.Error(err))
 		return 1

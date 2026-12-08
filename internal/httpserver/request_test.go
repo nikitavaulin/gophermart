@@ -1,4 +1,4 @@
-package httpapi_test
+package httpserver_test
 
 import (
 	"net/http"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/nikitavaulin/gophermart/internal/httpapi"
+	"github.com/nikitavaulin/gophermart/internal/httpserver"
 )
 
 func TestParseRequestBodyJSON(t *testing.T) {
@@ -18,7 +18,7 @@ func TestParseRequestBodyJSON(t *testing.T) {
 		Name string `json:"name"`
 	}
 
-	err := httpapi.ParseRequestBodyJSON(httptest.NewRecorder(), request, int64(len(body)), &payload)
+	err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, int64(len(body)), &payload)
 
 	require.NoError(t, err)
 	require.Equal(t, "gopher", payload.Name)
@@ -28,7 +28,7 @@ func TestParseRequestBodyJSONDecodesFirstValue(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`"first" "second"`))
 	var payload string
 
-	err := httpapi.ParseRequestBodyJSON(httptest.NewRecorder(), request, 1024, &payload)
+	err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, 1024, &payload)
 
 	require.NoError(t, err)
 	require.Equal(t, "first", payload)
@@ -40,7 +40,7 @@ func TestParseRequestBodyJSONRejectsOversizedValue(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 	var payload string
 
-	err := httpapi.ParseRequestBodyJSON(httptest.NewRecorder(), request, maxBytes, &payload)
+	err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, maxBytes, &payload)
 
 	var limitErr *http.MaxBytesError
 	require.ErrorAs(t, err, &limitErr)

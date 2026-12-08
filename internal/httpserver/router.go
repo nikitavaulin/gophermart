@@ -1,5 +1,5 @@
-// Package httpapi provides the HTTP server and routing for Gophermart.
-package httpapi
+// Package httpserver provides the HTTP server and routing for Gophermart.
+package httpserver
 
 import "net/http"
 

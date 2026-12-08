@@ -1,4 +1,4 @@
-package httpapi_test
+package httpserver_test
 
 import (
 	"net/http"
@@ -7,11 +7,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/nikitavaulin/gophermart/internal/httpapi"
+	"github.com/nikitavaulin/gophermart/internal/httpserver"
 )
 
 func TestRouterReturnsNotFound(t *testing.T) {
-	router := httpapi.NewRouter()
+	router := httpserver.NewRouter()
 	response := httptest.NewRecorder()
 
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/unknown", nil))
@@ -20,8 +20,8 @@ func TestRouterReturnsNotFound(t *testing.T) {
 }
 
 func TestRouterRoutesByMethod(t *testing.T) {
-	router := httpapi.NewRouter()
-	router.RegisterRoutes([]httpapi.Route{
+	router := httpserver.NewRouter()
+	router.RegisterRoutes([]httpserver.Route{
 		{
 			Method: http.MethodGet,
 			Path:   "/orders",
