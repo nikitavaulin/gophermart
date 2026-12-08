@@ -34,7 +34,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	cfg, err := config.Load(args, os.LookupEnv)
+	cfg, err := config.LoadWithEnvFile(args, ".env", os.LookupEnv)
 	if errors.Is(err, flag.ErrHelp) {
 		config.PrintUsage(stdout)
 		return 0

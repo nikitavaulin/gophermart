@@ -16,17 +16,9 @@
 
 ## Локальный запуск
 
-Понадобятся Go, Make, Docker Compose и CLI `migrate`. Из корня проекта выполни:
+Понадобятся Go, Make, Docker Compose и CLI `migrate`. Задай `JWT_SECRET` в локальном `.env`. Для работы по HTTP добавь в него `COOKIE_SECURE=false`.
 
-```powershell
-# Сгенерировать ключ для текущей локальной сессии.
-$jwtKey = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($jwtKey)
-$rng.Dispose()
-$env:JWT_SECRET = [Convert]::ToBase64String($jwtKey)
-$env:COOKIE_SECURE = 'false'
-```
+Приложение читает `.env` из текущей рабочей директории при любом способе запуска. Настройки записываются строками `KEY=value`. Файл исключён из Git.
 
 ```sh
 make compose-up
@@ -46,7 +38,7 @@ make run
 | `JWT_SECRET` | — | Обязательный секрет для HS256 длиной не менее 32 байт. Используй один случайно сгенерированный ключ для всех экземпляров сервиса. |
 | `COOKIE_SECURE` | — | По умолчанию `true`. Для локального HTTP задай `false`. |
 
-Явно переданный флаг переопределяет значение переменной окружения.
+Приоритет настроек от высшего к низшему — флаги, переменные окружения, `.env`, значения по умолчанию.
 
 ### Регистрация
 
