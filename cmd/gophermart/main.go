@@ -70,7 +70,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	usersTransport := users_transport_http.New(usersService, cfg.CookieSecure, log.Logger)
 
 	server := httpserver.NewServer(cfg.RunAddress)
-	server.RegisterRouter(httpserver.NewRouter(usersTransport.Routes()...))
+	server.RegisterRouter(
+		httpserver.NewRouter(usersTransport.Routes()...),
+		httpserver.LogRequests(log.Logger),
+		httpserver.RecoverPanics(log.Logger),
+	)
 	if err := server.Run(ctx); err != nil {
 		log.Error("HTTP server failed", zap.Error(err))
 		return 1

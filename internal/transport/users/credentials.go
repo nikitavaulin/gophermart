@@ -31,7 +31,7 @@ func readCredentials(w http.ResponseWriter, r *http.Request) (credentials, bool)
 
 func (h *UsersTransportHTTP) writeSession(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "session",
+		Name:     httpserver.SessionCookieName,
 		Value:    token,
 		Path:     "/api/user",
 		HttpOnly: true,

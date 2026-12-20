@@ -18,6 +18,6 @@ func NewRouter(routes ...Route) *Router {
 // RegisterRoutes registers the given routes with the underlying mux.
 func (r *Router) RegisterRoutes(routes []Route) {
 	for _, route := range routes {
-		r.HandleFunc(route.Method+" "+route.Path, route.Handler)
+		r.Handle(route.Method+" "+route.Path, applyMiddleware(route.Handler, route.Middlewares...))
 	}
 }

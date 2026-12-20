@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 func TestServerUsesRouter(t *testing.T) {
@@ -39,6 +41,31 @@ func TestServerReturnsNotFoundBeforeRouterRegistration(t *testing.T) {
 	server.httpServer.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/example", nil))
 
 	assert.Equal(t, http.StatusNotFound, response.Code)
+}
+
+func TestServerAppliesMiddlewareInOrder(t *testing.T) {
+	core, logs := observer.New(zap.InfoLevel)
+	log := zap.New(core)
+	router := NewRouter(Route{
+		Method: http.MethodGet,
+		Path:   "/example",
+		Handler: func(http.ResponseWriter, *http.Request) {
+			panic("test panic")
+		},
+	})
+	server := NewServer("127.0.0.1:8081")
+	server.RegisterRouter(router, LogRequests(log), RecoverPanics(log))
+	response := httptest.NewRecorder()
+
+	server.httpServer.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/example", nil))
+
+	assert.Equal(t, http.StatusInternalServerError, response.Code)
+	require.Equal(t, 3, logs.Len())
+	entries := logs.All()
+	assert.Equal(t, "HTTP request received", entries[0].Message)
+	assert.Equal(t, zap.ErrorLevel, entries[1].Level)
+	assert.Equal(t, "HTTP response completed", entries[2].Message)
+	assert.EqualValues(t, http.StatusInternalServerError, entries[2].ContextMap()["status"])
 }
 
 func TestServerRunReturnsListenError(t *testing.T) {

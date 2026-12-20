@@ -27,9 +27,9 @@ func NewServer(addr string) *Server {
 	}}
 }
 
-// RegisterRouter sets the handler that serves requests. Call it before Run.
-func (s *Server) RegisterRouter(router http.Handler) {
-	s.httpServer.Handler = router
+// RegisterRouter sets the request handler and applies server-wide middleware. Call it before Run.
+func (s *Server) RegisterRouter(router http.Handler, middlewares ...Middleware) {
+	s.httpServer.Handler = applyMiddleware(router, middlewares...)
 }
 
 // Run serves HTTP and shuts down the server when ctx is canceled.
