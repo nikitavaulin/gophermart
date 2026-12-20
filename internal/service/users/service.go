@@ -7,9 +7,10 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/auth"
 )
 
-// UsersRepository creates a user with a zero balance and returns their ID.
+// UsersRepository creates and looks up user accounts.
 type UsersRepository interface {
 	CreateUser(ctx context.Context, login, passwordHash string) (int64, error)
+	FindByLogin(ctx context.Context, login string) (id int64, passwordHash string, err error)
 }
 
 // UsersService manages user accounts.

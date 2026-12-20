@@ -3,7 +3,6 @@ package users_service
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/nikitavaulin/gophermart/internal/apperrors"
 	"github.com/nikitavaulin/gophermart/internal/auth"
@@ -11,8 +10,7 @@ import (
 
 // Register creates a user and returns an authentication token.
 func (s *UsersService) Register(ctx context.Context, login, password string) (string, error) {
-	if strings.TrimSpace(login) == "" || strings.ContainsRune(login, 0) ||
-		password == "" || len(password) > auth.MaxPasswordBytes {
+	if !validCredentials(login, password) {
 		return "", apperrors.ErrInvalidCredentials
 	}
 

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"golang.org/x/crypto/bcrypt"
 
 	"github.com/nikitavaulin/gophermart/internal/apperrors"
 	"github.com/nikitavaulin/gophermart/internal/auth"
@@ -22,10 +21,7 @@ func TestRegisterCreatesUserAndIssuesToken(t *testing.T) {
 	store := userStoreFunc(func(gotCtx context.Context, login, hash string) (int64, error) {
 		require.Equal(t, ctx, gotCtx)
 		require.Equal(t, "gopher", login)
-		require.NoError(t, bcrypt.CompareHashAndPassword([]byte(hash), []byte("my password")))
-		cost, err := bcrypt.Cost([]byte(hash))
-		require.NoError(t, err)
-		require.Equal(t, bcrypt.DefaultCost, cost)
+		require.NoError(t, auth.VerifyPassword(hash, "my password"))
 		return userID, nil
 	})
 	service := users_service.New(store, jwtManager)
@@ -107,4 +103,8 @@ type userStoreFunc func(context.Context, string, string) (int64, error)
 
 func (f userStoreFunc) CreateUser(ctx context.Context, login, hash string) (int64, error) {
 	return f(ctx, login, hash)
+}
+
+func (f userStoreFunc) FindByLogin(context.Context, string) (int64, string, error) {
+	panic("registration must not look up a user")
 }

@@ -10,22 +10,23 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 )
 
-// UserRegistrar registers a user and returns an authentication token.
-type UserRegistrar interface {
+// UserService registers and authenticates users.
+type UserService interface {
 	Register(ctx context.Context, login, password string) (string, error)
+	Login(ctx context.Context, login, password string) (string, error)
 }
 
 // UsersTransportHTTP handles HTTP requests for user accounts.
 type UsersTransportHTTP struct {
-	users        UserRegistrar
+	usersService UserService
 	secureCookie bool
 	log          *zap.Logger
 }
 
 // New creates the transport with its dependencies.
-func New(users UserRegistrar, secureCookie bool, log *zap.Logger) *UsersTransportHTTP {
+func New(users UserService, secureCookie bool, log *zap.Logger) *UsersTransportHTTP {
 	return &UsersTransportHTTP{
-		users:        users,
+		usersService: users,
 		secureCookie: secureCookie,
 		log:          log,
 	}
@@ -38,6 +39,11 @@ func (h *UsersTransportHTTP) Routes() []httpserver.Route {
 			Method:  http.MethodPost,
 			Path:    "/api/user/register",
 			Handler: h.Register,
+		},
+		{
+			Method:  http.MethodPost,
+			Path:    "/api/user/login",
+			Handler: h.Login,
 		},
 	}
 }

@@ -114,3 +114,7 @@ type userRegistrarFunc func(context.Context, string, string) (string, error)
 func (f userRegistrarFunc) Register(ctx context.Context, login, password string) (string, error) {
 	return f(ctx, login, password)
 }
+
+func (f userRegistrarFunc) Login(context.Context, string, string) (string, error) {
+	panic("registration must not log in")
+}
