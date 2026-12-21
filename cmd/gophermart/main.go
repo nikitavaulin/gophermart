@@ -19,8 +19,11 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
+	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
 	users_repository "github.com/nikitavaulin/gophermart/internal/repository/users"
+	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
 	users_service "github.com/nikitavaulin/gophermart/internal/service/users"
+	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
 	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
 )
 
@@ -68,10 +71,14 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	usersRepository := users_repository.New(pool)
 	usersService := users_service.New(usersRepository, jwtManager)
 	usersTransport := users_transport_http.New(usersService, cfg.CookieSecure, log.Logger)
+	ordersRepository := orders_repository.New(pool)
+	ordersService := orders_service.New(ordersRepository)
+	ordersTransport := orders_transport_http.New(ordersService, jwtManager, log.Logger)
+	routes := append(usersTransport.Routes(), ordersTransport.Routes()...)
 
 	server := httpserver.NewServer(cfg.RunAddress)
 	server.RegisterRouter(
-		httpserver.NewRouter(usersTransport.Routes()...),
+		httpserver.NewRouter(routes...),
 		httpserver.LogRequests(log.Logger),
 		httpserver.RecoverPanics(log.Logger),
 	)
