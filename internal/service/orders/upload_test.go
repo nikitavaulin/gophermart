@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nikitavaulin/gophermart/internal/apperrors"
+	"github.com/nikitavaulin/gophermart/internal/models"
 	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
 )
 
@@ -104,4 +105,8 @@ type uploadFunc func(context.Context, int64, string) (bool, error)
 
 func (f uploadFunc) Upload(ctx context.Context, userID int64, number string) (bool, error) {
 	return f(ctx, userID, number)
+}
+
+func (f uploadFunc) List(context.Context, int64) ([]models.Order, error) {
+	panic("uploading an order must not list orders")
 }
