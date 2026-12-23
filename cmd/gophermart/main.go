@@ -14,6 +14,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/nikitavaulin/gophermart/internal/accrual"
 	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/config"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
@@ -21,13 +22,18 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/postgres"
 	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
 	users_repository "github.com/nikitavaulin/gophermart/internal/repository/users"
+	accrual_service "github.com/nikitavaulin/gophermart/internal/service/accrual"
 	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
 	users_service "github.com/nikitavaulin/gophermart/internal/service/users"
 	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
 	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
 )
 
-const databaseStartupTimeout = 5 * time.Second
+const (
+	databaseStartupTimeout = 5 * time.Second
+	accrualRequestTimeout  = 5 * time.Second
+	accrualPollInterval    = 2 * time.Second
+)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -75,6 +81,21 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	ordersService := orders_service.New(ordersRepository)
 	ordersTransport := orders_transport_http.New(ordersService, jwtManager, log.Logger)
 	routes := append(usersTransport.Routes(), ordersTransport.Routes()...)
+
+	if cfg.AccrualSystemAddress != "" {
+		accrualClient := accrual.New(cfg.AccrualSystemAddress, accrualRequestTimeout)
+		poller := accrual_service.New(ordersRepository, accrualClient, accrualPollInterval, log.Logger)
+		pollCtx, stopPolling := context.WithCancel(ctx)
+		pollDone := make(chan struct{})
+		go func() {
+			defer close(pollDone)
+			poller.Run(pollCtx)
+		}()
+		defer func() {
+			stopPolling()
+			<-pollDone
+		}()
+	}
 
 	server := httpserver.NewServer(cfg.RunAddress)
 	server.RegisterRouter(
