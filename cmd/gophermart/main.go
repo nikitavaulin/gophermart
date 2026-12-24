@@ -80,12 +80,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	usersRepository := users_repository.New(pool)
 	usersService := users_service.New(usersRepository, jwtManager)
 	usersTransport := users_transport_http.New(usersService, cfg.CookieSecure, log.Logger)
+
 	ordersRepository := orders_repository.New(pool)
 	ordersService := orders_service.New(ordersRepository)
 	ordersTransport := orders_transport_http.New(ordersService, jwtManager, log.Logger)
+
 	balanceRepository := balance_repository.New(pool)
 	balanceService := balance_service.New(balanceRepository)
 	balanceTransport := balance_transport_http.New(balanceService, jwtManager, log.Logger)
+
 	routes := append(usersTransport.Routes(), ordersTransport.Routes()...)
 	routes = append(routes, balanceTransport.Routes()...)
 

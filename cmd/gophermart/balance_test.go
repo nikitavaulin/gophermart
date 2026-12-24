@@ -18,7 +18,7 @@ import (
 
 func TestRunBalancePostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
-	client, baseURL := startBalanceTestServer(t, uri)
+	client, baseURL := startBalanceTestServer(t, uri, "")
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")
 	bob := registerBalanceTestUser(t, client, baseURL, "bob")
 
@@ -60,7 +60,7 @@ func TestRunBalancePostgres(t *testing.T) {
 	})
 }
 
-func startBalanceTestServer(t *testing.T, uri string) (*http.Client, string) {
+func startBalanceTestServer(t *testing.T, uri, accrualURL string) (*http.Client, string) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -73,7 +73,7 @@ func startBalanceTestServer(t *testing.T, uri string) (*http.Client, string) {
 	var stdout, stderr bytes.Buffer
 	done := make(chan int, 1)
 	go func() {
-		done <- run(ctx, []string{"-a", addr, "-d", uri, "-r", ""}, &stdout, &stderr)
+		done <- run(ctx, []string{"-a", addr, "-d", uri, "-r", accrualURL}, &stdout, &stderr)
 	}()
 	t.Cleanup(func() {
 		cancel()

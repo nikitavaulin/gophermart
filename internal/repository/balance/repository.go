@@ -5,7 +5,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/postgres"
 )
 
-// Repository reads balances and records withdrawals.
+// Repository reads balances and manages withdrawals.
 type Repository struct {
 	pool *postgres.Pool
 }

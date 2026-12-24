@@ -13,10 +13,11 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
-// Service reads loyalty balances and processes withdrawals.
+// Service reads loyalty balances and manages withdrawals.
 type Service interface {
 	Get(ctx context.Context, userID int64) (models.Balance, error)
 	Withdraw(ctx context.Context, userID int64, order string, amount pgtype.Numeric) error
+	ListWithdrawals(ctx context.Context, userID int64) ([]models.Withdrawal, error)
 }
 
 // Transport handles HTTP requests for loyalty balances.
@@ -45,6 +46,12 @@ func (h *Transport) Routes() []httpserver.Route {
 			Method:      http.MethodPost,
 			Path:        "/api/user/balance/withdraw",
 			Handler:     h.withdraw,
+			Middlewares: []httpserver.Middleware{authorize},
+		},
+		{
+			Method:      http.MethodGet,
+			Path:        "/api/user/withdrawals",
+			Handler:     h.listWithdrawals,
 			Middlewares: []httpserver.Middleware{authorize},
 		},
 	}

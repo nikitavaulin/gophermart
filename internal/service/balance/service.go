@@ -9,10 +9,11 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
-// Repository reads balances and records withdrawals.
+// Repository reads balances and manages withdrawals.
 type Repository interface {
 	Get(ctx context.Context, userID int64) (models.Balance, error)
 	Withdraw(ctx context.Context, userID int64, order string, amount pgtype.Numeric) error
+	ListWithdrawals(ctx context.Context, userID int64) ([]models.Withdrawal, error)
 }
 
 // Service manages users' loyalty balances.

@@ -86,3 +86,7 @@ func (f repositoryFunc) Get(ctx context.Context, userID int64) (models.Balance, 
 func (f repositoryFunc) Withdraw(context.Context, int64, string, pgtype.Numeric) error {
 	panic("reading the balance must not withdraw points")
 }
+
+func (f repositoryFunc) ListWithdrawals(context.Context, int64) ([]models.Withdrawal, error) {
+	panic("reading the balance or withdrawing points must not read withdrawal history")
+}

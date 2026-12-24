@@ -13,7 +13,7 @@ import (
 
 func TestRunWithdrawPostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
-	client, baseURL := startBalanceTestServer(t, uri)
+	client, baseURL := startBalanceTestServer(t, uri, "")
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")
 	bob := registerBalanceTestUser(t, client, baseURL, "bob")
 	endpoint := baseURL + "/api/user/balance/withdraw"
