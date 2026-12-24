@@ -20,14 +20,14 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
-	balancerepository "github.com/nikitavaulin/gophermart/internal/repository/balance"
+	"github.com/nikitavaulin/gophermart/internal/repository/balance"
 	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
 	users_repository "github.com/nikitavaulin/gophermart/internal/repository/users"
 	accrual_service "github.com/nikitavaulin/gophermart/internal/service/accrual"
-	balanceservice "github.com/nikitavaulin/gophermart/internal/service/balance"
+	"github.com/nikitavaulin/gophermart/internal/service/balance"
 	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
 	users_service "github.com/nikitavaulin/gophermart/internal/service/users"
-	balancetransport "github.com/nikitavaulin/gophermart/internal/transport/balance"
+	"github.com/nikitavaulin/gophermart/internal/transport/balance"
 	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
 	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
 )
@@ -83,9 +83,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	ordersRepository := orders_repository.New(pool)
 	ordersService := orders_service.New(ordersRepository)
 	ordersTransport := orders_transport_http.New(ordersService, jwtManager, log.Logger)
-	balanceRepository := balancerepository.New(pool)
-	balanceService := balanceservice.New(balanceRepository)
-	balanceTransport := balancetransport.New(balanceService, jwtManager, log.Logger)
+	balanceRepository := balance_repository.New(pool)
+	balanceService := balance_service.New(balanceRepository)
+	balanceTransport := balance_transport_http.New(balanceService, jwtManager, log.Logger)
 	routes := append(usersTransport.Routes(), ordersTransport.Routes()...)
 	routes = append(routes, balanceTransport.Routes()...)
 

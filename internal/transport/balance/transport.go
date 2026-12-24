@@ -1,5 +1,5 @@
-// Package balance provides HTTP handlers for loyalty balances.
-package balance
+// Package balance_transport_http provides HTTP handlers for loyalty balances.
+package balance_transport_http
 
 import (
 	"context"
@@ -13,9 +13,10 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
-// Service retrieves users' loyalty balances.
+// Service reads loyalty balances and processes withdrawals.
 type Service interface {
 	Get(ctx context.Context, userID int64) (models.Balance, error)
+	Withdraw(ctx context.Context, userID int64, order string, amount pgtype.Numeric) error
 }
 
 // Transport handles HTTP requests for loyalty balances.
@@ -32,36 +33,19 @@ func New(service Service, jwtManager *auth.JWTManager, log *zap.Logger) *Transpo
 
 // Routes returns the protected HTTP routes for loyalty balances.
 func (h *Transport) Routes() []httpserver.Route {
+	authorize := httpserver.Authorize(h.jwtManager)
 	return []httpserver.Route{
 		{
 			Method:      http.MethodGet,
 			Path:        "/api/user/balance",
 			Handler:     h.Get,
-			Middlewares: []httpserver.Middleware{httpserver.Authorize(h.jwtManager)},
+			Middlewares: []httpserver.Middleware{authorize},
+		},
+		{
+			Method:      http.MethodPost,
+			Path:        "/api/user/balance/withdraw",
+			Handler:     h.withdraw,
+			Middlewares: []httpserver.Middleware{authorize},
 		},
 	}
-}
-
-type balanceResponse struct {
-	Current   pgtype.Numeric `json:"current"`
-	Withdrawn pgtype.Numeric `json:"withdrawn"`
-}
-
-func (h *Transport) Get(w http.ResponseWriter, r *http.Request) {
-	userID, ok := httpserver.UserIDFromContext(r.Context())
-	if !ok {
-		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
-		return
-	}
-
-	result, err := h.service.Get(r.Context(), userID)
-	if err != nil {
-		httpserver.InternalError(w, h.log, "get user balance", err)
-		return
-	}
-
-	httpserver.WriteJSON(w, h.log, "user balance", balanceResponse{
-		Current:   result.Current,
-		Withdrawn: result.Withdrawn,
-	})
 }

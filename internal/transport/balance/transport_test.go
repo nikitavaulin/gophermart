@@ -1,4 +1,4 @@
-package balance_test
+package balance_transport_http_test
 
 import (
 	"context"
@@ -16,8 +16,8 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/models"
-	balanceservice "github.com/nikitavaulin/gophermart/internal/service/balance"
-	balancetransport "github.com/nikitavaulin/gophermart/internal/transport/balance"
+	"github.com/nikitavaulin/gophermart/internal/service/balance"
+	"github.com/nikitavaulin/gophermart/internal/transport/balance"
 )
 
 func TestBalanceRoute(t *testing.T) {
@@ -52,7 +52,7 @@ func TestBalanceRoute(t *testing.T) {
 				assert.Equal(t, userID, idFromContext)
 				return balance, tt.err
 			})
-			transport := balancetransport.New(balanceservice.New(repo), manager, zap.NewNop())
+			transport := balance_transport_http.New(balance_service.New(repo), manager, zap.NewNop())
 			router := httpserver.NewRouter(transport.Routes()...)
 			request := httptest.NewRequest(http.MethodGet, "/api/user/balance", nil)
 			if tt.token != "" {
@@ -81,4 +81,8 @@ type repositoryFunc func(context.Context, int64) (models.Balance, error)
 
 func (f repositoryFunc) Get(ctx context.Context, userID int64) (models.Balance, error) {
 	return f(ctx, userID)
+}
+
+func (f repositoryFunc) Withdraw(context.Context, int64, string, pgtype.Numeric) error {
+	panic("reading the balance must not withdraw points")
 }

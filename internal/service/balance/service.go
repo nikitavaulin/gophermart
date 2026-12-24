@@ -1,18 +1,21 @@
-// Package balance provides loyalty balance operations.
-package balance
+// Package balance_service provides loyalty balance operations.
+package balance_service
 
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
-// Repository retrieves the stored balance for a user.
+// Repository reads balances and records withdrawals.
 type Repository interface {
 	Get(ctx context.Context, userID int64) (models.Balance, error)
+	Withdraw(ctx context.Context, userID int64, order string, amount pgtype.Numeric) error
 }
 
-// Service retrieves users' loyalty balances.
+// Service manages users' loyalty balances.
 type Service struct {
 	repo Repository
 }
@@ -20,9 +23,4 @@ type Service struct {
 // New creates a balance service with its repository.
 func New(repo Repository) *Service {
 	return &Service{repo: repo}
-}
-
-// Get returns the user's current and lifetime withdrawn points.
-func (s *Service) Get(ctx context.Context, userID int64) (models.Balance, error) {
-	return s.repo.Get(ctx, userID)
 }
