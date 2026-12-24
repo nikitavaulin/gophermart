@@ -21,43 +21,10 @@ import (
 )
 
 func TestRunPollsAccrualPostgres(t *testing.T) {
-	uri := os.Getenv("GOPHERMART_TEST_DATABASE_URI")
-	if uri == "" {
-		t.Skip("GOPHERMART_TEST_DATABASE_URI is not set")
-	}
-	admin, err := pgxpool.New(t.Context(), uri)
-	require.NoError(t, err)
-	t.Cleanup(admin.Close)
-	schema := "gophermart_run_test_" + strings.ToLower(rand.Text())
-	quotedSchema := pgx.Identifier{schema}.Sanitize()
-	_, err = admin.Exec(t.Context(), "CREATE SCHEMA "+quotedSchema)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_, err := admin.Exec(ctx, "DROP SCHEMA "+quotedSchema+" CASCADE")
-		assert.NoError(t, err)
-	})
-
-	scopedURI := uri + " search_path=" + schema
-	if strings.HasPrefix(uri, "postgres://") || strings.HasPrefix(uri, "postgresql://") {
-		databaseURL, err := url.Parse(uri)
-		require.NoError(t, err)
-		query := databaseURL.Query()
-		query.Set("search_path", schema)
-		databaseURL.RawQuery = query.Encode()
-		scopedURI = databaseURL.String()
-	}
-	pool, err := pgxpool.New(t.Context(), scopedURI)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	migration, err := os.ReadFile(filepath.Join("..", "..", "migrations", "000001_init.up.sql"))
-	require.NoError(t, err)
-	_, err = pool.Exec(t.Context(), string(migration))
-	require.NoError(t, err)
+	pool, scopedURI := openTestDatabase(t)
 	var userID int64
 	require.NoError(t, pool.QueryRow(t.Context(), "INSERT INTO users (login, password_hash) VALUES ('owner', 'hash') RETURNING id").Scan(&userID))
-	_, err = pool.Exec(t.Context(), "INSERT INTO balances (user_id) VALUES ($1)", userID)
+	_, err := pool.Exec(t.Context(), "INSERT INTO balances (user_id) VALUES ($1)", userID)
 	require.NoError(t, err)
 	_, err = pool.Exec(t.Context(), "INSERT INTO orders (number, user_id) VALUES ('18', $1)", userID)
 	require.NoError(t, err)
@@ -98,4 +65,43 @@ func TestRunPollsAccrualPostgres(t *testing.T) {
 		`).Scan(&status, &amount, &current)
 		return err == nil && status == "PROCESSED" && amount != nil && *amount == "5.25" && current == "5.25"
 	}, 10*time.Second, 50*time.Millisecond)
+}
+
+func openTestDatabase(t *testing.T) (*pgxpool.Pool, string) {
+	t.Helper()
+	uri := os.Getenv("GOPHERMART_TEST_DATABASE_URI")
+	if uri == "" {
+		t.Skip("GOPHERMART_TEST_DATABASE_URI is not set")
+	}
+	admin, err := pgxpool.New(t.Context(), uri)
+	require.NoError(t, err)
+	t.Cleanup(admin.Close)
+	schema := "gophermart_run_test_" + strings.ToLower(rand.Text())
+	quotedSchema := pgx.Identifier{schema}.Sanitize()
+	_, err = admin.Exec(t.Context(), "CREATE SCHEMA "+quotedSchema)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, err := admin.Exec(ctx, "DROP SCHEMA "+quotedSchema+" CASCADE")
+		assert.NoError(t, err)
+	})
+
+	scopedURI := uri + " search_path=" + schema
+	if strings.HasPrefix(uri, "postgres://") || strings.HasPrefix(uri, "postgresql://") {
+		databaseURL, err := url.Parse(uri)
+		require.NoError(t, err)
+		query := databaseURL.Query()
+		query.Set("search_path", schema)
+		databaseURL.RawQuery = query.Encode()
+		scopedURI = databaseURL.String()
+	}
+	pool, err := pgxpool.New(t.Context(), scopedURI)
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	migration, err := os.ReadFile(filepath.Join("..", "..", "migrations", "000001_init.up.sql"))
+	require.NoError(t, err)
+	_, err = pool.Exec(t.Context(), string(migration))
+	require.NoError(t, err)
+	return pool, scopedURI
 }
