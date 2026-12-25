@@ -16,6 +16,8 @@ jobs:
         uses: actions/checkout@v2
 
       - name: Download statictest binary
+        id: download_statictest
+        continue-on-error: true
         uses: robinraju/release-downloader@v1.8
         with:
           repository: Yandex-Practicum/go-autotests
@@ -23,6 +25,16 @@ jobs:
           fileName: statictest
           out-file-path: .tools
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build statictest from the Practicum Go module
+        if: steps.download_statictest.outcome == 'failure'
+        env:
+          GOTOOLCHAIN: go1.27.0
+        run: |
+          go mod download github.com/Yandex-Practicum/go-autotests@v0.13.8
+          autotests="$(go env GOMODCACHE)/github.com/!yandex-!practicum/go-autotests@v0.13.8"
+          mkdir -p "$GITHUB_WORKSPACE/.tools"
+          go -C "$autotests" build -mod=readonly -o "$GITHUB_WORKSPACE/.tools/statictest" ./cmd/statictest
 
       - name: Setup autotest binary
         run: |
