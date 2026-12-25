@@ -139,9 +139,14 @@ func testPool(t *testing.T) *postgres.Pool {
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
 
-	migration, err := os.ReadFile(filepath.Join("..", "..", "..", "migrations", "000001_init.up.sql"))
+	migrations, err := filepath.Glob(filepath.Join("..", "..", "..", "migrations", "*.up.sql"))
 	require.NoError(t, err)
-	_, err = pool.Exec(t.Context(), string(migration))
-	require.NoError(t, err)
+	require.NotEmpty(t, migrations)
+	for _, path := range migrations {
+		migration, err := os.ReadFile(path)
+		require.NoError(t, err, path)
+		_, err = pool.Exec(t.Context(), string(migration))
+		require.NoError(t, err, path)
+	}
 	return &postgres.Pool{Pool: pool}
 }

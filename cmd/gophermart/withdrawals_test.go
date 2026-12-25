@@ -40,8 +40,8 @@ func TestRunWithdrawalHistoryPostgres(t *testing.T) {
 	})
 
 	t.Run("accrual to ordered and isolated history", func(t *testing.T) {
-		uploadHistoryTestOrder(t, client, baseURL, alice, "18")
-		uploadHistoryTestOrder(t, client, baseURL, bob, "26")
+		uploadTestOrder(t, client, baseURL, alice, "18", http.StatusAccepted)
+		uploadTestOrder(t, client, baseURL, bob, "26", http.StatusAccepted)
 		require.Eventually(t, func() bool {
 			var processed int
 			err := pool.QueryRow(t.Context(), "SELECT count(*) FROM orders WHERE status = 'PROCESSED'").Scan(&processed)
@@ -85,7 +85,7 @@ func TestRunWithdrawalHistoryPostgres(t *testing.T) {
 	})
 }
 
-func uploadHistoryTestOrder(t *testing.T, client *http.Client, baseURL string, session *http.Cookie, order string) {
+func uploadTestOrder(t *testing.T, client *http.Client, baseURL string, session *http.Cookie, order string, status int) {
 	t.Helper()
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, baseURL+"/api/user/orders", strings.NewReader(order))
 	require.NoError(t, err)
@@ -94,7 +94,7 @@ func uploadHistoryTestOrder(t *testing.T, client *http.Client, baseURL string, s
 	response, err := client.Do(request)
 	require.NoError(t, err)
 	defer response.Body.Close()
-	require.Equal(t, http.StatusAccepted, response.StatusCode)
+	require.Equal(t, status, response.StatusCode)
 }
 
 func readWithdrawalHistory(t *testing.T, response testHTTPResponse) []map[string]any {

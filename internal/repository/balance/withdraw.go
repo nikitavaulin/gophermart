@@ -87,7 +87,7 @@ func recordWithdrawal(ctx context.Context, tx pgx.Tx, userID int64, order string
 	const query = `
 		INSERT INTO withdrawals (order_number, user_id, sum)
 		VALUES ($1, $2, $3)
-		ON CONFLICT (order_number) DO NOTHING
+		ON CONFLICT ON CONSTRAINT withdrawals_order_number_excl DO NOTHING
 	`
 	record, err := tx.Exec(ctx, query, order, userID, amount)
 	if err != nil {

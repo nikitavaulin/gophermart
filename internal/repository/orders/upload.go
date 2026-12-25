@@ -15,7 +15,7 @@ func (r *OrdersRepository) Upload(ctx context.Context, userID int64, number stri
 	const insert = `
 		INSERT INTO orders (number, user_id)
 		VALUES ($1, $2)
-		ON CONFLICT (number) DO NOTHING
+		ON CONFLICT ON CONSTRAINT orders_number_excl DO NOTHING
 	`
 	result, err := r.pool.Exec(ctx, insert, number, userID)
 	if err != nil {

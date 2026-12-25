@@ -10,6 +10,7 @@
 
 ### Загруженный заказ
 
+- `id` — внутренний идентификатор загруженного заказа.
 - `number` — глобально уникальный номер заказа, строка цифр.
 - `user_id` — идентификатор пользователя, загрузившего заказ.
 - `status` — `NEW`, `PROCESSING`, `INVALID` или `PROCESSED`.
@@ -44,7 +45,8 @@ erDiagram
         string password_hash
     }
     ORDERS {
-        string number PK
+        identifier id PK
+        string number UK
         identifier user_id FK
         string status
         numeric accrual "может отсутствовать"
@@ -63,8 +65,6 @@ erDiagram
         timestamp processed_at
     }
 ```
-
-Ключи на диаграмме предложены для согласования схемы. У списания есть внутренний идентификатор `id`.
 
 ## Связи
 
@@ -103,12 +103,14 @@ erDiagram
 | Таблица | Колонки и ограничения |
 | --- | --- |
 | `users` | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`, `login TEXT NOT NULL UNIQUE`, `password_hash TEXT NOT NULL` |
-| `orders` | `number TEXT PRIMARY KEY`, `user_id BIGINT NOT NULL REFERENCES users(id)`, `status TEXT NOT NULL DEFAULT 'NEW'`, `accrual NUMERIC` с допустимым `NULL`, `uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()` |
+| `orders` | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`, `number TEXT NOT NULL`, `user_id BIGINT NOT NULL REFERENCES users(id)`, `status TEXT NOT NULL DEFAULT 'NEW'`, `accrual NUMERIC` с допустимым `NULL`, `uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `EXCLUDE USING hash (number WITH =)` |
 | `balances` | `user_id BIGINT PRIMARY KEY REFERENCES users(id)`, `current NUMERIC NOT NULL DEFAULT 0`, `withdrawn NUMERIC NOT NULL DEFAULT 0` |
-| `withdrawals` | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`, `user_id BIGINT NOT NULL REFERENCES users(id)`, `order_number TEXT NOT NULL UNIQUE` (поле `order` в API), `sum NUMERIC NOT NULL`, `processed_at TIMESTAMPTZ NOT NULL DEFAULT now()` |
+| `withdrawals` | `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`, `user_id BIGINT NOT NULL REFERENCES users(id)`, `order_number TEXT NOT NULL` (поле `order` в API), `sum NUMERIC NOT NULL`, `processed_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `EXCLUDE USING hash (order_number WITH =)` |
 
 - `CHECK` ограничивает статусы заказов значениями `NEW`, `PROCESSING`, `INVALID`, `PROCESSED`. Начисление может быть задано только для `PROCESSED`.
 - Номера заказов состоят из ASCII-цифр. Проверка контрольной суммы выполняется в приложении.
 - Начисление и поля баланса принимают только конечные неотрицательные значения. Сумма списания должна быть конечной и больше нуля.
-- Для списков предлагаются индексы `orders (user_id, uploaded_at DESC, number)` и `withdrawals (user_id, processed_at DESC, id DESC)`. Для опроса `accrual` — частичный индекс `orders (uploaded_at, number) WHERE status IN ('NEW', 'PROCESSING')`.
+- Для списков используются индексы `orders (user_id, uploaded_at DESC)` и `withdrawals (user_id, processed_at DESC, id DESC)`. Для опроса `accrual` используется частичный индекс `orders (uploaded_at) WHERE status IN ('NEW', 'PROCESSING')`. Порядок заказов с одинаковым временем загрузки задаёт `number ASC` в запросах.
+- Ограничения `EXCLUDE` проверяют равенство полных номеров в каждой таблице. Номера хранятся целиком и сохраняют ведущие нули.
 - Для каждого `order_number` допускается одно успешное списание. Повтор с тем же пользователем, номером и суммой возвращает `200` без повторного списания. Если номер уже использован с другой суммой или другим пользователем, API возвращает `409 Conflict`.
+- Примени миграцию `000002` перед запуском новой версии приложения. Откат возможен, пока сохранённые номера помещаются в прежние B-tree-индексы.

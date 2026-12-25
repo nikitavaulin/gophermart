@@ -117,6 +117,39 @@ func TestRunWithdrawPostgres(t *testing.T) {
 		}
 	})
 
+	t.Run("long order is debited only once", func(t *testing.T) {
+		first := registerBalanceTestUser(t, client, baseURL, "long-first")
+		second := registerBalanceTestUser(t, client, baseURL, "long-second")
+		setBalance(t, "long-first", "10")
+		setBalance(t, "long-second", "10")
+		order := longTestOrderNumber(t, 3)
+
+		statuses := concurrentWithdrawalStatuses(t, client, endpoint, "7",
+			withdrawalAttempt{first, order}, withdrawalAttempt{second, order})
+		require.ElementsMatch(t, []int{http.StatusOK, http.StatusConflict}, statuses)
+
+		var owner string
+		require.NoError(t, pool.QueryRow(t.Context(), `
+			SELECT u.login FROM withdrawals w JOIN users u ON u.id = w.user_id WHERE w.order_number = $1
+		`, order).Scan(&owner))
+		winner, loser := first, second
+		other := "long-second"
+		if owner == "long-second" {
+			winner, loser = second, first
+			other = "long-first"
+		}
+
+		post(t, winner, order, "7", http.StatusOK)
+		post(t, winner, order, "1", http.StatusConflict)
+		post(t, loser, order, "7", http.StatusConflict)
+		checkBalance(t, owner, "3", "7")
+		checkBalance(t, other, "10", "0")
+
+		history := readWithdrawalHistory(t, getUserAPI(t, client, baseURL+"/api/user/withdrawals", winner))
+		require.Len(t, history, 1)
+		require.Equal(t, order, history[0]["order"])
+	})
+
 	t.Run("history failure rolls back the balance", func(t *testing.T) {
 		rollback := registerBalanceTestUser(t, client, baseURL, "rollback")
 		setBalance(t, "rollback", "10")
