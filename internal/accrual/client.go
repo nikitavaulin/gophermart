@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"go.uber.org/zap"
 
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
@@ -22,6 +23,7 @@ import (
 type Client struct {
 	address string
 	client  *http.Client
+	log     *zap.Logger
 }
 
 // OrderResult contains the calculation status and optional accrual for an order.
@@ -46,30 +48,41 @@ func (e *RateLimitError) Error() string {
 	return fmt.Sprintf("accrual returned HTTP 429, retry after %s", *e.RetryAfter)
 }
 
-// New creates an accrual client with the given base address and request timeout.
-func New(address string, timeout time.Duration) *Client {
+// New creates an accrual client with the given base address, request timeout and logger.
+func New(address string, timeout time.Duration, log *zap.Logger) *Client {
 	return &Client{
 		address: strings.TrimRight(address, "/"),
 		client:  &http.Client{Timeout: timeout},
+		log:     log,
 	}
 }
 
 // GetOrder fetches an order calculation and returns nil when the order is unknown.
 // A rate limit response is returned as *RateLimitError.
-func (c *Client) GetOrder(ctx context.Context, number string) (*OrderResult, error) {
+func (c *Client) GetOrder(ctx context.Context, number string) (result *OrderResult, err error) {
+	started := time.Now()
+	var statusCode int
+	defer func() {
+		c.logOrderResult(number, statusCode, result, err, time.Since(started))
+	}()
+
 	endpoint := c.address + "/api/orders/" + url.PathEscape(number)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create accrual request: %w", err)
 	}
 
+	c.logOrderRequest(number, request)
 	response, err := c.client.Do(request)
+	if response != nil {
+		statusCode = response.StatusCode
+	}
 	if err != nil {
 		return nil, fmt.Errorf("request accrual calculation: %w", err)
 	}
 	defer response.Body.Close()
 
-	switch response.StatusCode {
+	switch statusCode {
 	case http.StatusOK:
 		return readOrderResult(response.Body, number)
 	case http.StatusNoContent:
@@ -77,7 +90,7 @@ func (c *Client) GetOrder(ctx context.Context, number string) (*OrderResult, err
 	case http.StatusTooManyRequests:
 		return nil, &RateLimitError{RetryAfter: parseRetryAfter(response.Header.Get("Retry-After"))}
 	default:
-		return nil, fmt.Errorf("accrual returned HTTP %d", response.StatusCode)
+		return nil, fmt.Errorf("accrual returned HTTP %d", statusCode)
 	}
 }
 

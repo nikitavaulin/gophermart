@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
@@ -49,7 +50,7 @@ func TestGetOrderReturnsCalculation(t *testing.T) {
 			}))
 			defer server.Close()
 
-			got, err := New(server.URL+"/", time.Second).GetOrder(t.Context(), number)
+			got, err := New(server.URL+"/", time.Second, zap.NewNop()).GetOrder(t.Context(), number)
 
 			require.NoError(t, err)
 			require.NotNil(t, got)
@@ -72,7 +73,7 @@ func TestGetOrderReturnsNoCalculation(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(server.URL, time.Second).GetOrder(t.Context(), "18")
+	got, err := New(server.URL, time.Second, zap.NewNop()).GetOrder(t.Context(), "18")
 
 	require.NoError(t, err)
 	assert.Nil(t, got)
@@ -103,7 +104,7 @@ func TestGetOrderReturnsRetryAfter(t *testing.T) {
 			}))
 			defer server.Close()
 
-			got, err := New(server.URL, time.Second).GetOrder(t.Context(), "18")
+			got, err := New(server.URL, time.Second, zap.NewNop()).GetOrder(t.Context(), "18")
 
 			assert.Nil(t, got)
 			var rateLimit *RateLimitError
@@ -122,7 +123,7 @@ func TestGetOrderReturnsHTTPError(t *testing.T) {
 			}))
 			defer server.Close()
 
-			got, err := New(server.URL, time.Second).GetOrder(t.Context(), "18")
+			got, err := New(server.URL, time.Second, zap.NewNop()).GetOrder(t.Context(), "18")
 
 			assert.Nil(t, got)
 			assert.ErrorContains(t, err, fmt.Sprint(status))
@@ -154,7 +155,7 @@ func TestGetOrderRejectsInvalidResponse(t *testing.T) {
 			}))
 			defer server.Close()
 
-			got, err := New(server.URL, time.Second).GetOrder(t.Context(), "18")
+			got, err := New(server.URL, time.Second, zap.NewNop()).GetOrder(t.Context(), "18")
 
 			assert.Nil(t, got)
 			assert.Error(t, err)
@@ -164,7 +165,7 @@ func TestGetOrderRejectsInvalidResponse(t *testing.T) {
 
 func TestGetOrderReturnsNetworkError(t *testing.T) {
 	server := httptest.NewServer(http.NotFoundHandler())
-	client := New(server.URL, time.Second)
+	client := New(server.URL, time.Second, zap.NewNop())
 	server.Close()
 
 	got, err := client.GetOrder(t.Context(), "18")
@@ -185,7 +186,7 @@ func TestGetOrderUsesRequestContext(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(server.URL, time.Second).GetOrder(ctx, "18")
+	got, err := New(server.URL, time.Second, zap.NewNop()).GetOrder(ctx, "18")
 
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, context.Canceled)
@@ -200,7 +201,7 @@ func TestGetOrderUsesHTTPTimeout(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(server.URL, 50*time.Millisecond).GetOrder(t.Context(), "18")
+	got, err := New(server.URL, 50*time.Millisecond, zap.NewNop()).GetOrder(t.Context(), "18")
 
 	assert.Nil(t, got)
 	assert.ErrorIs(t, err, context.DeadlineExceeded)

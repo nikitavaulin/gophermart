@@ -93,7 +93,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	routes = append(routes, balanceTransport.Routes()...)
 
 	if cfg.AccrualSystemAddress != "" {
-		accrualClient := accrual.New(cfg.AccrualSystemAddress, accrualRequestTimeout)
+		accrualClient := accrual.New(cfg.AccrualSystemAddress, accrualRequestTimeout, log.Logger)
 		poller := accrual_service.New(ordersRepository, accrualClient, accrualPollInterval, log.Logger)
 		pollCtx, stopPolling := context.WithCancel(ctx)
 		pollDone := make(chan struct{})
