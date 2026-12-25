@@ -2,6 +2,8 @@
 package config
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,7 +27,8 @@ type Config struct {
 
 // Load reads flags from args and environment variables through lookupEnv.
 // Explicit flags take precedence over environment values, including empty values.
-// RunAddress defaults to ":8080" and CookieSecure defaults to true.
+// RunAddress defaults to ":8080" and CookieSecure defaults to false.
+// If JWT_SECRET is empty, Load generates a fresh signing secret.
 func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) {
 	runAddress, ok := lookupEnv("RUN_ADDRESS")
 	if !ok {
@@ -40,7 +43,6 @@ func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) 
 		DatabaseURI:          databaseURI,
 		AccrualSystemAddress: accrualAddress,
 		JWTSecret:            jwtSecret,
-		CookieSecure:         true,
 	}
 	flags := newFlagSet(&cfg, io.Discard)
 
@@ -60,8 +62,17 @@ func Load(args []string, lookupEnv func(string) (string, bool)) (Config, error) 
 		}
 		cfg.CookieSecure = secure
 	}
+	if cfg.JWTSecret == "" {
+		cfg.JWTSecret = generateJWTSecret()
+	}
 
 	return cfg, nil
+}
+
+func generateJWTSecret() string {
+	var key [32]byte
+	rand.Read(key[:])
+	return hex.EncodeToString(key[:])
 }
 
 // PrintUsage writes the supported flags and their built-in defaults to w.

@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container: golang:1.26
+    env:
+      ACCEPTANCE_DATABASE_URI: postgresql://postgres:postgres@postgres/praktikum?sslmode=disable
 
     services:
       postgres:
@@ -50,6 +52,11 @@ jobs:
           (cd cmd/gophermart && go build -buildvcs=false -o gophermart)
           (cd cmd/accrual && chmod +x accrual_linux_amd64)
 
+      - name: Apply database migrations
+        run: |
+          GOBIN="$RUNNER_TEMP" go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+          "$RUNNER_TEMP/migrate" -path migrations -database "$ACCEPTANCE_DATABASE_URI" up
+
       - name: Test
         run: |
           gophermarttest \
@@ -57,8 +64,8 @@ jobs:
             -gophermart-binary-path=cmd/gophermart/gophermart \
             -gophermart-host=localhost \
             -gophermart-port=8080 \
-            -gophermart-database-uri="postgresql://postgres:postgres@postgres/praktikum?sslmode=disable" \
+            -gophermart-database-uri="$ACCEPTANCE_DATABASE_URI" \
             -accrual-binary-path=cmd/accrual/accrual_linux_amd64 \
             -accrual-host=localhost \
             -accrual-port=$(random unused-port) \
-            -accrual-database-uri="postgresql://postgres:postgres@postgres/praktikum?sslmode=disable"
+            -accrual-database-uri="$ACCEPTANCE_DATABASE_URI"

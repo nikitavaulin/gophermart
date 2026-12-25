@@ -41,7 +41,7 @@
 
 ## Локальный запуск
 
-1. Проверь локальный `.env` в корне проекта. Нужны `JWT_SECRET` (не менее 32 байт), `COOKIE_SECURE=false` для локального HTTP и четыре переменные Compose: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`. Пример настроек PostgreSQL есть в [README.md](../README.md). Файл `.env` исключён из Git.
+1. Проверь четыре переменные Compose в локальном `.env`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`. По умолчанию локальный HTTP использует `COOKIE_SECURE=false` и новый случайный `JWT_SECRET` при каждом запуске. Для сохранения сессий между запусками задай постоянный секрет длиной не менее 32 байт. Пример настроек PostgreSQL есть в [README.md](../README.md). Файл `.env` исключён из Git.
 2. Из корня выполни `make compose-up`, `make migrate-up` и `make run`. Compose запускает PostgreSQL и публикует его порт на `127.0.0.1`. При настройках из README база доступна на порту `55432`, HTTP API — на `8080`.
 3. Go читает `.env` через `godotenv`. Приоритет — флаги, окружение, `.env`, значения по умолчанию. При запуске через Makefile для нестандартных параметров PostgreSQL задай `DATABASE_URI` в окружении перед миграциями и стартом приложения. Makefile подставляет свой URI по умолчанию, а `migrate` получает его как аргумент.
 4. Для проверки начислений запусти сервис `accrual` из `cmd/accrual` и укажи его HTTP-адрес через `ACCRUAL_SYSTEM_ADDRESS` в `.env` или флаг `-r`. Для работы фонового опроса требуется доступный сервис начислений и применённая схема PostgreSQL.
@@ -72,7 +72,7 @@
 - После выделения `toWithdrawalResponses` прошли `go test ./...`, `go vet ./...` и `git diff --check`. Покрытие по строке `total` — 63,0% при требуемых 60%. Интеграционные тесты на этом повторном прогоне пропущены, поскольку `GOPHERMART_TEST_DATABASE_URI` не была задана.
 - После добавления логирования `GetOrder` прошли `go test ./...`, `go vet ./...` и `git diff --check`. Покрытие по строке `total` — 63,8%. `TestGetOrderLogsRequestAndResult` проверяет запись перед отправкой, HTTP `200`, `204`, `429`, ошибку разбора ответа и отмену запроса. `TestRunPollsAccrualPostgres` отдельно прошёл на временной PostgreSQL. В логе зафиксирован `200 PROCESSED` с начислением `5.25`, которое поступило на баланс.
 
-## Следующий этап — приёмочная проверка
+## Приёмочная проверка
 
-1. Сверь семь маршрутов с [SPECIFICATION.md](../SPECIFICATION.md). Запусти общий набор тестов, интеграционные тесты на PostgreSQL и проверку покрытия по [AGENTS.md](../AGENTS.md).
-2. Проверь сборку и изучи настройки приёмочных и статических проверок в [gophermart.yml](../.github/workflows/gophermart.yml) и [statictest.yml](../.github/workflows/statictest.yml). Запусти доступные проверки и зафиксируй результаты.
+- [gophermart.yml](../.github/workflows/gophermart.yml) скачивает бинарники из релиза `Yandex-Practicum/go-autotests` и применяет миграции через `golang-migrate v4.20.1` перед приёмкой.
+- `TestGophermart` из `go-autotests v0.13.8` прошёл локально на чистой PostgreSQL со штатным `accrual` и настройками сессии по умолчанию. Прошли `go test ./...` и `go vet ./...`. Покрытие юнит-тестами — 64,1%. Запуск в GitHub Actions ещё предстоит.

@@ -129,11 +129,9 @@ func TestLoadCookieSettings(t *testing.T) {
 		env    map[string]string
 		secure bool
 	}{
-		{name: "secure by default", secure: true},
-		{name: "explicit local HTTP", env: map[string]string{
-			"COOKIE_SECURE": "false",
-			"JWT_SECRET":    "local-secret",
-		}},
+		{name: "local HTTP by default"},
+		{name: "explicit local HTTP", env: map[string]string{"COOKIE_SECURE": "false"}},
+		{name: "explicit secure cookie", env: map[string]string{"COOKIE_SECURE": "true"}, secure: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg, err := config.Load(nil, func(key string) (string, bool) {
@@ -142,7 +140,6 @@ func TestLoadCookieSettings(t *testing.T) {
 			})
 			require.NoError(t, err)
 			assert.Equal(t, tt.secure, cfg.CookieSecure)
-			assert.Equal(t, tt.env["JWT_SECRET"], cfg.JWTSecret)
 		})
 	}
 
@@ -150,6 +147,17 @@ func TestLoadCookieSettings(t *testing.T) {
 		return "invalid", key == "COOKIE_SECURE"
 	})
 	require.ErrorIs(t, err, config.ErrInvalidArguments)
+}
+
+func TestLoadGeneratesJWTSecret(t *testing.T) {
+	first, err := config.Load(nil, noEnv)
+	require.NoError(t, err)
+	second, err := config.Load(nil, noEnv)
+	require.NoError(t, err)
+
+	assert.GreaterOrEqual(t, len(first.JWTSecret), 32)
+	assert.GreaterOrEqual(t, len(second.JWTSecret), 32)
+	assert.NotEqual(t, first.JWTSecret, second.JWTSecret)
 }
 
 func noEnv(string) (string, bool) {

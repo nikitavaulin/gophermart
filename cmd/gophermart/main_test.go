@@ -9,7 +9,7 @@ import (
 )
 
 func TestRunWithInvalidDatabaseURI(t *testing.T) {
-	t.Setenv("JWT_SECRET", strings.Repeat("s", 32))
+	t.Setenv("JWT_SECRET", "")
 	t.Setenv("DATABASE_URI", "postgres://db/gophermart")
 	var stdout, stderr bytes.Buffer
 
@@ -59,8 +59,8 @@ func TestRunHelp(t *testing.T) {
 	assert.NotContains(t, stdout.String(), "example-jwt-secret")
 }
 
-func TestRunRequiresJWTSecret(t *testing.T) {
-	t.Setenv("JWT_SECRET", "")
+func TestRunRejectsShortJWTSecret(t *testing.T) {
+	t.Setenv("JWT_SECRET", "too-short")
 	var stdout, stderr bytes.Buffer
 
 	code := run(t.Context(), nil, &stdout, &stderr)

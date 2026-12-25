@@ -36,7 +36,8 @@ func TestLoadWithEnvFilePrefersFlagsAndEnvironment(t *testing.T) {
 	cfg, err := config.LoadWithEnvFile([]string{"-a", ":8083"}, path, lookupEnv)
 
 	require.NoError(t, err)
-	require.Empty(t, cfg.JWTSecret)
+	require.GreaterOrEqual(t, len(cfg.JWTSecret), 32)
+	require.NotEqual(t, "file-secret", cfg.JWTSecret)
 	require.True(t, cfg.CookieSecure)
 	require.Equal(t, ":8083", cfg.RunAddress)
 }
@@ -47,7 +48,7 @@ func TestLoadWithEnvFileAllowsMissingFile(t *testing.T) {
 	cfg, err := config.LoadWithEnvFile(nil, path, noEnv)
 
 	require.NoError(t, err)
-	require.True(t, cfg.CookieSecure)
+	require.False(t, cfg.CookieSecure)
 	require.Equal(t, ":8080", cfg.RunAddress)
 }
 
