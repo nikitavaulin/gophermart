@@ -12,7 +12,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
-func TestRunLongOrderUploadPostgres(t *testing.T) {
+func TestIntegrationLongOrderUploadPostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
 	client, baseURL := startBalanceTestServer(t, uri, "")
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")

@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRunBalancePostgres(t *testing.T) {
+func TestIntegrationBalancePostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
 	client, baseURL := startBalanceTestServer(t, uri, "")
 	endpoint := baseURL + "/api/user/balance"

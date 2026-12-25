@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRunWithdrawalHistoryPostgres(t *testing.T) {
+func TestIntegrationWithdrawalHistoryPostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
 	accrual := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		order := strings.TrimPrefix(r.URL.Path, "/api/orders/")

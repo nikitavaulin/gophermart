@@ -12,7 +12,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/repository/orders"
 )
 
-func TestListPostgres(t *testing.T) {
+func TestIntegrationListPostgres(t *testing.T) {
 	pool := testPool(t)
 	repo := orders.New(pool)
 	ctx := t.Context()

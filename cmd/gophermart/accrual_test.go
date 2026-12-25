@@ -20,7 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRunPollsAccrualPostgres(t *testing.T) {
+func TestIntegrationPollsAccrualPostgres(t *testing.T) {
 	pool, scopedURI := openTestDatabase(t)
 	var userID int64
 	require.NoError(t, pool.QueryRow(t.Context(), "INSERT INTO users (login, password_hash) VALUES ('owner', 'hash') RETURNING id").Scan(&userID))

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestRunWithdrawPostgres(t *testing.T) {
+func TestIntegrationWithdrawPostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
 	client, baseURL := startBalanceTestServer(t, uri, "")
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")

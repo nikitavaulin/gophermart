@@ -12,7 +12,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/repository/orders"
 )
 
-func TestListPendingPostgres(t *testing.T) {
+func TestIntegrationListPendingPostgres(t *testing.T) {
 	pool := testPool(t)
 	repo := orders.New(pool)
 	ctx := t.Context()
@@ -46,7 +46,7 @@ func TestListPendingPostgres(t *testing.T) {
 	assert.Empty(t, numbers)
 }
 
-func TestApplyCalculationPostgres(t *testing.T) {
+func TestIntegrationApplyCalculationPostgres(t *testing.T) {
 	pool := testPool(t)
 	repo := orders.New(pool)
 	ctx := t.Context()
@@ -128,7 +128,7 @@ func TestApplyCalculationPostgres(t *testing.T) {
 	assert.Equal(t, []string{"9278923470"}, numbers)
 }
 
-func TestApplyCalculationRollsBackOnBalanceErrorPostgres(t *testing.T) {
+func TestIntegrationApplyCalculationRollsBackOnBalanceErrorPostgres(t *testing.T) {
 	pool := testPool(t)
 	repo := orders.New(pool)
 	ctx := t.Context()
