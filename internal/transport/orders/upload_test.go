@@ -1,4 +1,4 @@
-package orders_transport_http_test
+package orders_test
 
 import (
 	"context"
@@ -18,7 +18,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
+	"github.com/nikitavaulin/gophermart/internal/transport/orders"
 )
 
 func TestUploadHTTPResults(t *testing.T) {
@@ -45,7 +45,7 @@ func TestUploadHTTPResults(t *testing.T) {
 				assert.Equal(t, number, got)
 				return tt.created, tt.err
 			})
-			router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+			router := httpserver.NewRouter(orders.New(service, manager, zap.NewNop()).Routes()...)
 			response := uploadRequest(router, "text/plain; charset=utf-8", strings.NewReader(number), token)
 
 			assert.True(t, called)
@@ -64,7 +64,7 @@ func TestUploadRejectsInvalidRequests(t *testing.T) {
 		t.Fatal("invalid request reached the service")
 		return false, nil
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(orders.New(service, manager, zap.NewNop()).Routes()...)
 	tests := []struct {
 		name        string
 		contentType string
@@ -94,7 +94,7 @@ func TestUploadRequiresSessionCookie(t *testing.T) {
 		t.Fatal("unauthenticated request reached the service")
 		return false, nil
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(orders.New(service, manager, zap.NewNop()).Routes()...)
 	for _, tt := range []struct{ name, token string }{
 		{"no cookie", ""},
 		{"invalid token", "wrong-token"},

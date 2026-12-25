@@ -1,4 +1,4 @@
-package balance_transport_http_test
+package balance_test
 
 import (
 	"context"
@@ -18,8 +18,8 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/models"
-	"github.com/nikitavaulin/gophermart/internal/service/balance"
-	"github.com/nikitavaulin/gophermart/internal/transport/balance"
+	balancesvc "github.com/nikitavaulin/gophermart/internal/service/balance"
+	balancehttp "github.com/nikitavaulin/gophermart/internal/transport/balance"
 )
 
 func TestWithdrawalHistoryRoute(t *testing.T) {
@@ -65,7 +65,7 @@ func TestWithdrawalHistoryRoute(t *testing.T) {
 					return tt.history, tt.repoErr
 				},
 			}
-			transport := balance_transport_http.New(balance_service.New(repo), manager, zap.NewNop())
+			transport := balancehttp.New(balancesvc.New(repo), manager, zap.NewNop())
 			router := httpserver.NewRouter(transport.Routes()...)
 			request := httptest.NewRequest(http.MethodGet, "/api/user/withdrawals?user_id=99", nil)
 			if tt.token != "" {

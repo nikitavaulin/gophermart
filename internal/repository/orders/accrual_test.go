@@ -1,4 +1,4 @@
-package orders_repository_test
+package orders_test
 
 import (
 	"context"
@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
+	"github.com/nikitavaulin/gophermart/internal/repository/orders"
 )
 
 func TestListPendingPostgres(t *testing.T) {
 	pool := testPool(t)
-	repo := orders_repository.New(pool)
+	repo := orders.New(pool)
 	ctx := t.Context()
 	var first, second int64
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO users (login, password_hash) VALUES ('first', 'hash') RETURNING id").Scan(&first))
@@ -48,7 +48,7 @@ func TestListPendingPostgres(t *testing.T) {
 
 func TestApplyCalculationPostgres(t *testing.T) {
 	pool := testPool(t)
-	repo := orders_repository.New(pool)
+	repo := orders.New(pool)
 	ctx := t.Context()
 	var owner, other int64
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO users (login, password_hash) VALUES ('owner', 'hash') RETURNING id").Scan(&owner))
@@ -130,7 +130,7 @@ func TestApplyCalculationPostgres(t *testing.T) {
 
 func TestApplyCalculationRollsBackOnBalanceErrorPostgres(t *testing.T) {
 	pool := testPool(t)
-	repo := orders_repository.New(pool)
+	repo := orders.New(pool)
 	ctx := t.Context()
 	var userID int64
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO users (login, password_hash) VALUES ('owner', 'hash') RETURNING id").Scan(&userID))

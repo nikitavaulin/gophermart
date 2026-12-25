@@ -1,4 +1,4 @@
-package users_transport_http_test
+package users_test
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 
 	"github.com/nikitavaulin/gophermart/internal/apperrors"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
-	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
+	"github.com/nikitavaulin/gophermart/internal/transport/users"
 )
 
 func TestLoginSuccess(t *testing.T) {
@@ -30,7 +30,7 @@ func TestLoginSuccess(t *testing.T) {
 				assert.Equal(t, "my password", password)
 				return token, nil
 			})
-			transport := users_transport_http.New(service, tt.secure, zap.NewNop())
+			transport := users.New(service, tt.secure, zap.NewNop())
 			router := httpserver.NewRouter(transport.Routes()...)
 			response := loginRequest(router, "application/json; charset=utf-8", `{"login":"gopher","password":"my password"}`)
 
@@ -55,7 +55,7 @@ func TestLoginRejectsInvalidRequests(t *testing.T) {
 		t.Fatal("invalid request reached the service")
 		return "", nil
 	})
-	transport := users_transport_http.New(service, true, zap.NewNop())
+	transport := users.New(service, true, zap.NewNop())
 	router := httpserver.NewRouter(transport.Routes()...)
 	tests := []struct {
 		name        string
@@ -93,7 +93,7 @@ func TestLoginHandlesServiceErrors(t *testing.T) {
 			service := userLoginFunc(func(context.Context, string, string) (string, error) {
 				return "", tt.err
 			})
-			transport := users_transport_http.New(service, true, zap.NewNop())
+			transport := users.New(service, true, zap.NewNop())
 			router := httpserver.NewRouter(transport.Routes()...)
 			response := loginRequest(router, "application/json", `{"login":"gopher","password":"pw"}`)
 			assert.Equal(t, tt.status, response.Code)

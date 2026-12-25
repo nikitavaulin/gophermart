@@ -1,5 +1,5 @@
-// Package users_transport_http provides HTTP handlers for user accounts.
-package users_transport_http
+// Package users provides HTTP handlers for user accounts.
+package users
 
 import (
 	"context"

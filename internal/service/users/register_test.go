@@ -1,4 +1,4 @@
-package users_service_test
+package users_test
 
 import (
 	"context"
@@ -24,7 +24,7 @@ func TestRegisterCreatesUserAndIssuesToken(t *testing.T) {
 		require.NoError(t, auth.VerifyPassword(hash, "my password"))
 		return userID, nil
 	})
-	service := users_service.New(store, jwtManager)
+	service := users.New(store, jwtManager)
 
 	token, err := service.Register(ctx, "gopher", "my password")
 
@@ -52,7 +52,7 @@ func TestRegisterRejectsInvalidCredentials(t *testing.T) {
 				t.Fatal("invalid credentials reached the store")
 				return 0, nil
 			})
-			service := users_service.New(store, newTestJWTManager(t))
+			service := users.New(store, newTestJWTManager(t))
 
 			token, err := service.Register(t.Context(), tt.login, tt.password)
 
@@ -82,7 +82,7 @@ func TestRegisterHandlesStorageErrors(t *testing.T) {
 			store := userStoreFunc(func(context.Context, string, string) (int64, error) {
 				return 0, tt.err
 			})
-			service := users_service.New(store, newTestJWTManager(t))
+			service := users.New(store, newTestJWTManager(t))
 
 			token, err := service.Register(t.Context(), "gopher", "pw")
 

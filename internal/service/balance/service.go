@@ -1,5 +1,5 @@
-// Package balance_service provides loyalty balance operations.
-package balance_service
+// Package balance provides loyalty balance operations.
+package balance
 
 import (
 	"context"

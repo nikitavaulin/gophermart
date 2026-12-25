@@ -1,4 +1,4 @@
-package accrual_service
+package accrual
 
 import (
 	"context"

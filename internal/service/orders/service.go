@@ -1,5 +1,5 @@
-// Package orders_service implements operations on uploaded orders.
-package orders_service
+// Package orders implements operations on uploaded orders.
+package orders
 
 import (
 	"context"

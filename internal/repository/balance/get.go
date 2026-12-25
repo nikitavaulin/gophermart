@@ -1,4 +1,4 @@
-package balance_repository
+package balance
 
 import (
 	"context"

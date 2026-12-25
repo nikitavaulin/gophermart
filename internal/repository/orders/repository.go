@@ -1,5 +1,5 @@
-// Package orders_repository stores uploaded orders in PostgreSQL.
-package orders_repository
+// Package orders stores uploaded orders in PostgreSQL.
+package orders
 
 import "github.com/nikitavaulin/gophermart/internal/postgres"
 

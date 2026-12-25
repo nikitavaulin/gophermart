@@ -1,5 +1,5 @@
-// Package balance_transport_http provides HTTP handlers for loyalty balances.
-package balance_transport_http
+// Package balance provides HTTP handlers for loyalty balances.
+package balance
 
 import (
 	"context"

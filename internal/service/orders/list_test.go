@@ -1,4 +1,4 @@
-package orders_service_test
+package orders_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
+	orderssvc "github.com/nikitavaulin/gophermart/internal/service/orders"
 )
 
 func TestListReturnsUserOrders(t *testing.T) {
@@ -28,7 +28,7 @@ func TestListReturnsUserOrders(t *testing.T) {
 			assert.Equal(t, userID, id)
 			return expected, nil
 		})
-		got, err := orders_service.New(repo).List(t.Context(), userID)
+		got, err := orderssvc.New(repo).List(t.Context(), userID)
 		require.NoError(t, err)
 		assert.True(t, called)
 		assert.Equal(t, expected, got)
@@ -40,7 +40,7 @@ func TestListReturnsRepositoryError(t *testing.T) {
 	repo := listFunc(func(context.Context, int64) ([]models.Order, error) {
 		return nil, dbErr
 	})
-	got, err := orders_service.New(repo).List(t.Context(), 42)
+	got, err := orderssvc.New(repo).List(t.Context(), 42)
 
 	assert.ErrorIs(t, err, dbErr)
 	assert.Empty(t, got)

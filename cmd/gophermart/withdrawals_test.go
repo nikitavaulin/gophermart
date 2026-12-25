@@ -1,9 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -24,20 +24,19 @@ func TestRunWithdrawalHistoryPostgres(t *testing.T) {
 	}))
 	t.Cleanup(accrual.Close)
 	client, baseURL := startBalanceTestServer(t, uri, accrual.URL)
+	historyEndpoint := baseURL + "/api/user/withdrawals"
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")
 	bob := registerBalanceTestUser(t, client, baseURL, "bob")
 
 	t.Run("authorization required", func(t *testing.T) {
-		response := requestWithdrawalHistory(t, client, baseURL, nil)
-		assert.Equal(t, http.StatusUnauthorized, response.StatusCode)
+		response := getUserAPI(t, client, historyEndpoint, nil)
+		assert.Equal(t, http.StatusUnauthorized, response.statusCode)
 	})
 
 	t.Run("empty history", func(t *testing.T) {
-		response := requestWithdrawalHistory(t, client, baseURL, alice)
-		require.Equal(t, http.StatusNoContent, response.StatusCode)
-		body, err := io.ReadAll(response.Body)
-		require.NoError(t, err)
-		assert.Empty(t, body)
+		response := getUserAPI(t, client, historyEndpoint, alice)
+		require.Equal(t, http.StatusNoContent, response.statusCode)
+		assert.Empty(t, response.body)
 	})
 
 	t.Run("accrual to ordered and isolated history", func(t *testing.T) {
@@ -78,11 +77,11 @@ func TestRunWithdrawalHistoryPostgres(t *testing.T) {
 			{"order": "42", "sum": json.Number("1.25"), "processed_at": newer.Format(time.RFC3339)},
 			{"order": "00034", "sum": json.Number(preciseSum), "processed_at": newer.Format(time.RFC3339)},
 			{"order": "59", "sum": json.Number("2"), "processed_at": older.Format(time.RFC3339)},
-		}, readWithdrawalHistory(t, requestWithdrawalHistory(t, client, baseURL, alice)))
+		}, readWithdrawalHistory(t, getUserAPI(t, client, historyEndpoint, alice)))
 
 		assert.Equal(t, []map[string]any{
 			{"order": "67", "sum": json.Number("2.5"), "processed_at": newer.Format(time.RFC3339)},
-		}, readWithdrawalHistory(t, requestWithdrawalHistory(t, client, baseURL, bob)))
+		}, readWithdrawalHistory(t, getUserAPI(t, client, historyEndpoint, bob)))
 	})
 }
 
@@ -98,24 +97,11 @@ func uploadHistoryTestOrder(t *testing.T, client *http.Client, baseURL string, s
 	require.Equal(t, http.StatusAccepted, response.StatusCode)
 }
 
-func requestWithdrawalHistory(t *testing.T, client *http.Client, baseURL string, session *http.Cookie) *http.Response {
+func readWithdrawalHistory(t *testing.T, response testHTTPResponse) []map[string]any {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, baseURL+"/api/user/withdrawals", nil)
-	require.NoError(t, err)
-	if session != nil {
-		request.AddCookie(session)
-	}
-	response, err := client.Do(request)
-	require.NoError(t, err)
-	t.Cleanup(func() { response.Body.Close() })
-	return response
-}
-
-func readWithdrawalHistory(t *testing.T, response *http.Response) []map[string]any {
-	t.Helper()
-	require.Equal(t, http.StatusOK, response.StatusCode)
-	assert.Equal(t, "application/json", response.Header.Get("Content-Type"))
-	decoder := json.NewDecoder(response.Body)
+	require.Equal(t, http.StatusOK, response.statusCode)
+	assert.Equal(t, "application/json", response.contentType)
+	decoder := json.NewDecoder(bytes.NewReader(response.body))
 	decoder.UseNumber()
 	var history []map[string]any
 	require.NoError(t, decoder.Decode(&history))

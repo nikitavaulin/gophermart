@@ -1,5 +1,5 @@
-// Package accrual_service polls accrual calculations for pending orders.
-package accrual_service
+// Package accrual polls accrual calculations for pending orders.
+package accrual
 
 import (
 	"context"

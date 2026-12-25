@@ -19,18 +19,19 @@ import (
 func TestRunBalancePostgres(t *testing.T) {
 	pool, uri := openTestDatabase(t)
 	client, baseURL := startBalanceTestServer(t, uri, "")
+	endpoint := baseURL + "/api/user/balance"
 	alice := registerBalanceTestUser(t, client, baseURL, "alice")
 	bob := registerBalanceTestUser(t, client, baseURL, "bob")
 
 	t.Run("authorization required", func(t *testing.T) {
 		for _, session := range []*http.Cookie{nil, {Name: "session", Value: "invalid-token"}} {
-			response := requestBalance(t, client, baseURL, session)
-			assert.Equal(t, http.StatusUnauthorized, response.StatusCode)
+			response := getUserAPI(t, client, endpoint, session)
+			assert.Equal(t, http.StatusUnauthorized, response.statusCode)
 		}
 	})
 
 	t.Run("initial balance", func(t *testing.T) {
-		assertBalance(t, requestBalance(t, client, baseURL, alice), "0", "0")
+		assertBalance(t, getUserAPI(t, client, endpoint, alice), "0", "0")
 	})
 
 	t.Run("precise and isolated balances", func(t *testing.T) {
@@ -42,8 +43,8 @@ func TestRunBalancePostgres(t *testing.T) {
 		`, current, withdrawn)
 		require.NoError(t, err)
 
-		assertBalance(t, requestBalance(t, client, baseURL, alice), current, withdrawn)
-		assertBalance(t, requestBalance(t, client, baseURL, bob), "0", "0")
+		assertBalance(t, getUserAPI(t, client, endpoint, alice), current, withdrawn)
+		assertBalance(t, getUserAPI(t, client, endpoint, bob), "0", "0")
 	})
 
 	t.Run("storage error", func(t *testing.T) {
@@ -52,11 +53,9 @@ func TestRunBalancePostgres(t *testing.T) {
 		`)
 		require.NoError(t, err)
 
-		response := requestBalance(t, client, baseURL, alice)
-		body, err := io.ReadAll(response.Body)
-		require.NoError(t, err)
-		assert.Equal(t, http.StatusInternalServerError, response.StatusCode)
-		assert.Equal(t, "Internal Server Error\n", string(body))
+		response := getUserAPI(t, client, endpoint, alice)
+		assert.Equal(t, http.StatusInternalServerError, response.statusCode)
+		assert.Equal(t, "Internal Server Error\n", string(response.body))
 	})
 }
 
@@ -111,27 +110,38 @@ func registerBalanceTestUser(t *testing.T, client *http.Client, baseURL, login s
 	return cookies[0]
 }
 
-func requestBalance(t *testing.T, client *http.Client, baseURL string, session *http.Cookie) *http.Response {
+type testHTTPResponse struct {
+	statusCode  int
+	contentType string
+	body        []byte
+}
+
+func getUserAPI(t *testing.T, client *http.Client, endpoint string, session *http.Cookie) testHTTPResponse {
 	t.Helper()
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, baseURL+"/api/user/balance", nil)
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, endpoint, nil)
 	require.NoError(t, err)
 	if session != nil {
 		request.AddCookie(session)
 	}
 	response, err := client.Do(request)
 	require.NoError(t, err)
-	t.Cleanup(func() { response.Body.Close() })
-	return response
-}
+	defer response.Body.Close()
 
-func assertBalance(t *testing.T, response *http.Response, current, withdrawn string) {
-	t.Helper()
-	require.Equal(t, http.StatusOK, response.StatusCode)
-	assert.Equal(t, "application/json", response.Header.Get("Content-Type"))
 	body, err := io.ReadAll(response.Body)
 	require.NoError(t, err)
+	return testHTTPResponse{
+		statusCode:  response.StatusCode,
+		contentType: response.Header.Get("Content-Type"),
+		body:        body,
+	}
+}
+
+func assertBalance(t *testing.T, response testHTTPResponse, current, withdrawn string) {
+	t.Helper()
+	require.Equal(t, http.StatusOK, response.statusCode)
+	assert.Equal(t, "application/json", response.contentType)
 	var fields map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(body, &fields))
+	require.NoError(t, json.Unmarshal(response.body, &fields))
 	assert.Len(t, fields, 2)
 	assert.Equal(t, current, string(fields["current"]))
 	assert.Equal(t, withdrawn, string(fields["withdrawn"]))

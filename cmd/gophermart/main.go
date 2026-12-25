@@ -20,16 +20,16 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/logger"
 	"github.com/nikitavaulin/gophermart/internal/postgres"
-	"github.com/nikitavaulin/gophermart/internal/repository/balance"
-	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
-	users_repository "github.com/nikitavaulin/gophermart/internal/repository/users"
-	accrual_service "github.com/nikitavaulin/gophermart/internal/service/accrual"
-	"github.com/nikitavaulin/gophermart/internal/service/balance"
-	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
-	users_service "github.com/nikitavaulin/gophermart/internal/service/users"
-	"github.com/nikitavaulin/gophermart/internal/transport/balance"
-	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
-	users_transport_http "github.com/nikitavaulin/gophermart/internal/transport/users"
+	balancerepo "github.com/nikitavaulin/gophermart/internal/repository/balance"
+	ordersrepo "github.com/nikitavaulin/gophermart/internal/repository/orders"
+	usersrepo "github.com/nikitavaulin/gophermart/internal/repository/users"
+	accrualpoller "github.com/nikitavaulin/gophermart/internal/service/accrual"
+	balancesvc "github.com/nikitavaulin/gophermart/internal/service/balance"
+	orderssvc "github.com/nikitavaulin/gophermart/internal/service/orders"
+	userssvc "github.com/nikitavaulin/gophermart/internal/service/users"
+	balancehttp "github.com/nikitavaulin/gophermart/internal/transport/balance"
+	ordershttp "github.com/nikitavaulin/gophermart/internal/transport/orders"
+	usershttp "github.com/nikitavaulin/gophermart/internal/transport/users"
 )
 
 const (
@@ -77,24 +77,24 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	defer func() { _ = log.Sync() }()
 
-	usersRepository := users_repository.New(pool)
-	usersService := users_service.New(usersRepository, jwtManager)
-	usersTransport := users_transport_http.New(usersService, cfg.CookieSecure, log.Logger)
+	usersRepository := usersrepo.New(pool)
+	usersService := userssvc.New(usersRepository, jwtManager)
+	usersTransport := usershttp.New(usersService, cfg.CookieSecure, log.Logger)
 
-	ordersRepository := orders_repository.New(pool)
-	ordersService := orders_service.New(ordersRepository)
-	ordersTransport := orders_transport_http.New(ordersService, jwtManager, log.Logger)
+	ordersRepository := ordersrepo.New(pool)
+	ordersService := orderssvc.New(ordersRepository)
+	ordersTransport := ordershttp.New(ordersService, jwtManager, log.Logger)
 
-	balanceRepository := balance_repository.New(pool)
-	balanceService := balance_service.New(balanceRepository)
-	balanceTransport := balance_transport_http.New(balanceService, jwtManager, log.Logger)
+	balanceRepository := balancerepo.New(pool)
+	balanceService := balancesvc.New(balanceRepository)
+	balanceTransport := balancehttp.New(balanceService, jwtManager, log.Logger)
 
 	routes := append(usersTransport.Routes(), ordersTransport.Routes()...)
 	routes = append(routes, balanceTransport.Routes()...)
 
 	if cfg.AccrualSystemAddress != "" {
 		accrualClient := accrual.New(cfg.AccrualSystemAddress, accrualRequestTimeout, log.Logger)
-		poller := accrual_service.New(ordersRepository, accrualClient, accrualPollInterval, log.Logger)
+		poller := accrualpoller.New(ordersRepository, accrualClient, accrualPollInterval, log.Logger)
 		pollCtx, stopPolling := context.WithCancel(ctx)
 		pollDone := make(chan struct{})
 		go func() {

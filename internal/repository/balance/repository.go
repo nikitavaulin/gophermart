@@ -1,5 +1,5 @@
-// Package balance_repository stores loyalty balances and withdrawals in PostgreSQL.
-package balance_repository
+// Package balance stores loyalty balances and withdrawals in PostgreSQL.
+package balance
 
 import (
 	"github.com/nikitavaulin/gophermart/internal/postgres"

@@ -1,4 +1,4 @@
-package orders_repository_test
+package orders_test
 
 import (
 	"context"
@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_repository "github.com/nikitavaulin/gophermart/internal/repository/orders"
+	"github.com/nikitavaulin/gophermart/internal/repository/orders"
 )
 
 func TestListPostgres(t *testing.T) {
 	pool := testPool(t)
-	repo := orders_repository.New(pool)
+	repo := orders.New(pool)
 	ctx := t.Context()
 	var first, second, empty int64
 	require.NoError(t, pool.QueryRow(ctx, "INSERT INTO users (login, password_hash) VALUES ('first', 'hash') RETURNING id").Scan(&first))

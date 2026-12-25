@@ -1,4 +1,4 @@
-package users_service_test
+package users_test
 
 import (
 	"context"
@@ -25,7 +25,7 @@ func TestLoginIssuesTokenForExistingUser(t *testing.T) {
 		return userID, hash, nil
 	})
 	jwtManager := newTestJWTManager(t)
-	service := users_service.New(store, jwtManager)
+	service := users.New(store, jwtManager)
 
 	token, err := service.Login(ctx, "gopher", "my password")
 
@@ -53,7 +53,7 @@ func TestLoginRejectsInvalidCredentials(t *testing.T) {
 				t.Fatal("invalid credentials reached the store")
 				return 0, "", nil
 			})
-			service := users_service.New(store, newTestJWTManager(t))
+			service := users.New(store, newTestJWTManager(t))
 
 			token, err := service.Login(t.Context(), tt.login, tt.password)
 
@@ -82,7 +82,7 @@ func TestLoginHandlesFailures(t *testing.T) {
 			store := userLookupFunc(func(context.Context, string) (int64, string, error) {
 				return 42, tt.hash, tt.storageErr
 			})
-			service := users_service.New(store, newTestJWTManager(t))
+			service := users.New(store, newTestJWTManager(t))
 
 			token, err := service.Login(t.Context(), "gopher", "wrong password")
 
@@ -96,7 +96,7 @@ func TestLoginRejectsInvalidStoredHash(t *testing.T) {
 	store := userLookupFunc(func(context.Context, string) (int64, string, error) {
 		return 42, "invalid hash", nil
 	})
-	service := users_service.New(store, newTestJWTManager(t))
+	service := users.New(store, newTestJWTManager(t))
 
 	token, err := service.Login(t.Context(), "gopher", "pw")
 

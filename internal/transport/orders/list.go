@@ -1,4 +1,4 @@
-package orders_transport_http
+package orders
 
 import (
 	"net/http"

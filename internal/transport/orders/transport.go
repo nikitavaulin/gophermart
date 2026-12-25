@@ -1,5 +1,5 @@
-// Package orders_transport_http provides HTTP handlers for uploaded orders.
-package orders_transport_http
+// Package orders provides HTTP handlers for uploaded orders.
+package orders
 
 import (
 	"context"

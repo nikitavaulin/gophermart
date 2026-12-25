@@ -1,4 +1,4 @@
-package users_repository
+package users
 
 import (
 	"context"

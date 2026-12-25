@@ -1,4 +1,4 @@
-package orders_service
+package orders
 
 import (
 	"context"

@@ -1,5 +1,5 @@
-// Package users_repository stores user accounts in PostgreSQL.
-package users_repository
+// Package users stores user accounts in PostgreSQL.
+package users
 
 import (
 	"github.com/nikitavaulin/gophermart/internal/postgres"

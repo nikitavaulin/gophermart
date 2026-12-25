@@ -1,4 +1,4 @@
-package orders_repository
+package orders
 
 import (
 	"context"

@@ -1,5 +1,5 @@
-// Package users_service implements user account operations.
-package users_service
+// Package users implements user account operations.
+package users
 
 import (
 	"context"

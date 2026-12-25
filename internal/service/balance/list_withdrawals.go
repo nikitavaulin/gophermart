@@ -1,4 +1,4 @@
-package balance_service
+package balance
 
 import (
 	"context"

@@ -1,4 +1,4 @@
-package balance_transport_http
+package balance
 
 import (
 	"net/http"

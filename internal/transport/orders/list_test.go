@@ -1,4 +1,4 @@
-package orders_transport_http_test
+package orders_test
 
 import (
 	"context"
@@ -18,7 +18,7 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/auth"
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_transport_http "github.com/nikitavaulin/gophermart/internal/transport/orders"
+	ordershttp "github.com/nikitavaulin/gophermart/internal/transport/orders"
 )
 
 func TestListReturnsOrders(t *testing.T) {
@@ -42,7 +42,7 @@ func TestListReturnsOrders(t *testing.T) {
 		assert.EqualValues(t, 42, userID)
 		return orders, nil
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(ordershttp.New(service, manager, zap.NewNop()).Routes()...)
 	response := listRequest(router, token)
 
 	require.Equal(t, http.StatusOK, response.Code)
@@ -76,7 +76,7 @@ func TestListReturnsNoContent(t *testing.T) {
 			assert.EqualValues(t, 42, userID)
 			return orders, nil
 		})
-		router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+		router := httpserver.NewRouter(ordershttp.New(service, manager, zap.NewNop()).Routes()...)
 		response := listRequest(router, token)
 
 		assert.Equal(t, http.StatusNoContent, response.Code)
@@ -89,7 +89,7 @@ func TestListHandlesServiceError(t *testing.T) {
 	service := listFunc(func(context.Context, int64) ([]models.Order, error) {
 		return nil, errors.New("private database error")
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(ordershttp.New(service, manager, zap.NewNop()).Routes()...)
 	response := listRequest(router, token)
 
 	assert.Equal(t, http.StatusInternalServerError, response.Code)
@@ -105,7 +105,7 @@ func TestListHandlesEncodingError(t *testing.T) {
 			UploadedAt: time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC),
 		}}, nil
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(ordershttp.New(service, manager, zap.NewNop()).Routes()...)
 	response := listRequest(router, token)
 
 	assert.Equal(t, http.StatusInternalServerError, response.Code)
@@ -122,7 +122,7 @@ func TestListRequiresSessionCookie(t *testing.T) {
 		t.Fatal("unauthenticated request reached the service")
 		return nil, nil
 	})
-	router := httpserver.NewRouter(orders_transport_http.New(service, manager, zap.NewNop()).Routes()...)
+	router := httpserver.NewRouter(ordershttp.New(service, manager, zap.NewNop()).Routes()...)
 
 	for _, tt := range []struct{ name, token string }{
 		{"no cookie", ""},

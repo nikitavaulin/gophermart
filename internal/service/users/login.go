@@ -1,4 +1,4 @@
-package users_service
+package users
 
 import (
 	"context"

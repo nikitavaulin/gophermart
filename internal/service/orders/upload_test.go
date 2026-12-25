@@ -1,4 +1,4 @@
-package orders_service_test
+package orders_test
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 	"github.com/nikitavaulin/gophermart/internal/apperrors"
 	"github.com/nikitavaulin/gophermart/internal/models"
-	orders_service "github.com/nikitavaulin/gophermart/internal/service/orders"
+	"github.com/nikitavaulin/gophermart/internal/service/orders"
 )
 
 func TestUploadAcceptsValidOrderNumbers(t *testing.T) {
@@ -34,7 +34,7 @@ func TestUploadAcceptsValidOrderNumbers(t *testing.T) {
 				assert.Equal(t, number, storedNumber)
 				return true, nil
 			})
-			created, err := orders_service.New(repo).Upload(t.Context(), userID, number)
+			created, err := orders.New(repo).Upload(t.Context(), userID, number)
 
 			require.NoError(t, err)
 			assert.True(t, created)
@@ -64,7 +64,7 @@ func TestUploadRejectsInvalidOrderNumbers(t *testing.T) {
 				t.Fatal("invalid number reached the repository")
 				return false, nil
 			})
-			created, err := orders_service.New(repo).Upload(t.Context(), 42, tt.number)
+			created, err := orders.New(repo).Upload(t.Context(), 42, tt.number)
 
 			assert.ErrorIs(t, err, apperrors.ErrInvalidOrderNumber)
 			assert.False(t, created)
@@ -89,7 +89,7 @@ func TestUploadReturnsRepositoryResult(t *testing.T) {
 			repo := uploadFunc(func(context.Context, int64, string) (bool, error) {
 				return tt.created, tt.err
 			})
-			created, err := orders_service.New(repo).Upload(t.Context(), 42, "12345678903")
+			created, err := orders.New(repo).Upload(t.Context(), 42, "12345678903")
 
 			assert.Equal(t, tt.created, created)
 			if tt.err == nil {
