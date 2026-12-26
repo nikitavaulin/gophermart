@@ -10,36 +10,32 @@ on:
 jobs:
   statictest:
     runs-on: ubuntu-latest
+    # Keep compiler export data compatible with statictest v0.13.8.
     container: golang:1.26
     steps:
       - name: Checkout code
         uses: actions/checkout@v2
 
       - name: Download statictest binary
-        id: download_statictest
-        continue-on-error: true
-        uses: robinraju/release-downloader@v1.8
-        with:
-          repository: Yandex-Practicum/go-autotests
-          latest: true
-          fileName: statictest
-          out-file-path: .tools
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build statictest from the Practicum Go module
-        if: steps.download_statictest.outcome == 'failure'
+        shell: bash
         env:
-          GOTOOLCHAIN: go1.27.0
+          SOURCECRAFT_RELEASE_REPOSITORY: practicum/go-autotests
+          SOURCECRAFT_RELEASE_REF: a4ac4f272d84fa89ab7a32b7fc1d95e7a089238a
+          SOURCECRAFT_RELEASE_SELECTOR: v0.13.8
+          SOURCECRAFT_RELEASE_PATTERN: statictest
+          SOURCECRAFT_RELEASE_OUTPUT: .tools
         run: |
-          go mod download github.com/Yandex-Practicum/go-autotests@v0.13.8
-          autotests="$(go env GOMODCACHE)/github.com/!yandex-!practicum/go-autotests@v0.13.8"
-          mkdir -p "$GITHUB_WORKSPACE/.tools"
-          go -C "$autotests" build -mod=readonly -o "$GITHUB_WORKSPACE/.tools/statictest" ./cmd/statictest
+          set -euo pipefail
+          release_base="https://raw.sourcecraft.tech/raw/${SOURCECRAFT_RELEASE_REPOSITORY}/${SOURCECRAFT_RELEASE_REF}/.sourcecraft"
+          release_stage=$(mktemp -d)
+          trap 'rm -rf "$release_stage"' EXIT
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$release_base/download-release.sh" -o "$release_stage/download-release.sh"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$release_base/releases.tsv" -o "$release_stage/releases.tsv"
+          bash "$release_stage/download-release.sh" "$release_stage/releases.tsv" "$SOURCECRAFT_RELEASE_SELECTOR" "$SOURCECRAFT_RELEASE_PATTERN" "$SOURCECRAFT_RELEASE_OUTPUT"
 
       - name: Setup autotest binary
         run: |
-          chmod -R +x $GITHUB_WORKSPACE/.tools/statictest
-          mv $GITHUB_WORKSPACE/.tools/statictest /usr/local/bin/statictest
+          install -m 0755 "$GITHUB_WORKSPACE/.tools/statictest" /usr/local/bin/statictest
 
       - name: Run statictest
         run: |
