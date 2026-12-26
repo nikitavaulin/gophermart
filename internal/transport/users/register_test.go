@@ -64,6 +64,7 @@ func TestRegisterRejectsInvalidRequests(t *testing.T) {
 	}{
 		{"wrong content type", "text/plain", `{"login":"gopher","password":"pw"}`},
 		{"invalid JSON", "application/json", `{"login":`},
+		{"second JSON object", "application/json", `{"login":"gopher","password":"pw"} {}`},
 		{"wrong field type", "application/json", `{"login":42,"password":"pw"}`},
 		{"body too large", "application/json", strings.Repeat(" ", 1<<20) + `{"login":"gopher","password":"pw"}`},
 	}

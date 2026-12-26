@@ -47,7 +47,7 @@ func TestWithdrawRoute(t *testing.T) {
 		{name: "invalid content type", body: body, contentType: "text/plain", token: token, status: http.StatusBadRequest},
 		{name: "malformed JSON", body: `{"order":`, token: token, status: http.StatusBadRequest},
 		{name: "null JSON body", body: "null", token: token, status: http.StatusBadRequest},
-		{name: "uses first JSON value", body: body + "{}", token: token, status: http.StatusOK, repoCalled: true},
+		{name: "second JSON object", body: body + "{}", token: token, status: http.StatusBadRequest},
 		{name: "missing amount", body: `{"order":"18"}`, token: token, status: http.StatusBadRequest},
 		{name: "string amount", body: `{"order":"18","sum":"1"}`, token: token, status: http.StatusBadRequest},
 		{name: "zero amount", body: `{"order":"18","sum":0}`, token: token, status: http.StatusBadRequest},

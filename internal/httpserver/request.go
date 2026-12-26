@@ -24,14 +24,22 @@ func isContentType(contentType, expected string) bool {
 	return err == nil && mediaType == expected
 }
 
-// ParseRequestBodyJSON decodes the first JSON value into dst, a non-nil pointer.
+// ParseRequestBodyJSON decodes exactly one JSON value into dst, a non-nil pointer.
 // It limits reads from the request body to maxBytes.
 func ParseRequestBodyJSON(w http.ResponseWriter, r *http.Request, maxBytes int64, dst any) error {
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBytes))
 	if err := decoder.Decode(dst); err != nil {
 		return fmt.Errorf("decode JSON body: %w", err)
 	}
-	return nil
+	_, err := decoder.Token()
+	switch err {
+	case io.EOF:
+		return nil
+	case nil:
+		return errors.New("unexpected data after JSON value")
+	default:
+		return fmt.Errorf("check end of JSON body: %w", err)
+	}
 }
 
 // ParseRequestBodyText reads a non-empty request body as text.

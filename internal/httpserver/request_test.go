@@ -71,14 +71,39 @@ func TestParseRequestBodyJSON(t *testing.T) {
 	require.Equal(t, "gopher", payload.Name)
 }
 
-func TestParseRequestBodyJSONDecodesFirstValue(t *testing.T) {
-	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`"first" "second"`))
+func TestParseRequestBodyJSONRejectsTrailingData(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		tail string
+	}{
+		{"second object", ` {}`},
+		{"second scalar", ` null`},
+		{"invalid suffix", " garbage"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"gopher"}`+tt.tail))
+			var payload struct {
+				Name string `json:"name"`
+			}
+
+			err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, 1024, &payload)
+
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestParseRequestBodyJSONIncludesTrailingWhitespaceInLimit(t *testing.T) {
+	const maxBytes = 16
+	body := `"gopher"` + strings.Repeat(" ", maxBytes)
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 	var payload string
 
-	err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, 1024, &payload)
+	err := httpserver.ParseRequestBodyJSON(httptest.NewRecorder(), request, maxBytes, &payload)
 
-	require.NoError(t, err)
-	require.Equal(t, "first", payload)
+	var limitErr *http.MaxBytesError
+	require.ErrorAs(t, err, &limitErr)
+	require.EqualValues(t, maxBytes, limitErr.Limit)
 }
 
 func TestParseRequestBodyJSONRejectsOversizedValue(t *testing.T) {
