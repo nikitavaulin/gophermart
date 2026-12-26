@@ -12,7 +12,9 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    container: golang:1.26
+    container: golang:1.27
+    env:
+      ACCEPTANCE_DATABASE_URI: postgresql://postgres:postgres@postgres/praktikum?sslmode=disable
 
     services:
       postgres:
@@ -31,24 +33,37 @@ jobs:
         uses: actions/checkout@v2
 
       - name: Download autotests binaries
-        uses: robinraju/release-downloader@v1.8
-        with:
-          repository: Yandex-Practicum/go-autotests
-          latest: true
-          fileName: "*"
-          out-file-path: .tools
-          token: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        env:
+          SOURCECRAFT_RELEASE_REPOSITORY: practicum/go-autotests
+          SOURCECRAFT_RELEASE_REF: a4ac4f272d84fa89ab7a32b7fc1d95e7a089238a
+          SOURCECRAFT_RELEASE_SELECTOR: v0.13.8
+          SOURCECRAFT_RELEASE_OUTPUT: .tools
+        run: |
+          set -euo pipefail
+          release_base="https://raw.sourcecraft.tech/raw/${SOURCECRAFT_RELEASE_REPOSITORY}/${SOURCECRAFT_RELEASE_REF}/.sourcecraft"
+          release_stage=$(mktemp -d)
+          trap 'rm -rf "$release_stage"' EXIT
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$release_base/download-release.sh" -o "$release_stage/download-release.sh"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' "$release_base/releases.tsv" -o "$release_stage/releases.tsv"
+          for binary in gophermarttest random; do
+            bash "$release_stage/download-release.sh" "$release_stage/releases.tsv" "$SOURCECRAFT_RELEASE_SELECTOR" "$binary" "$SOURCECRAFT_RELEASE_OUTPUT"
+          done
 
       - name: Setup autotest binary
         run: |
-          chmod -R +x $GITHUB_WORKSPACE/.tools
-          mv $GITHUB_WORKSPACE/.tools/gophermarttest /usr/local/bin/gophermarttest
-          mv $GITHUB_WORKSPACE/.tools/random /usr/local/bin/random
+          install -m 0755 "$GITHUB_WORKSPACE/.tools/gophermarttest" /usr/local/bin/gophermarttest
+          install -m 0755 "$GITHUB_WORKSPACE/.tools/random" /usr/local/bin/random
 
       - name: Prepare binaries
         run: |
           (cd cmd/gophermart && go build -buildvcs=false -o gophermart)
           (cd cmd/accrual && chmod +x accrual_linux_amd64)
+
+      - name: Apply database migrations
+        run: |
+          GOBIN="$RUNNER_TEMP" go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+          "$RUNNER_TEMP/migrate" -path migrations -database "$ACCEPTANCE_DATABASE_URI" up
 
       - name: Test
         run: |
@@ -57,8 +72,8 @@ jobs:
             -gophermart-binary-path=cmd/gophermart/gophermart \
             -gophermart-host=localhost \
             -gophermart-port=8080 \
-            -gophermart-database-uri="postgresql://postgres:postgres@postgres/praktikum?sslmode=disable" \
+            -gophermart-database-uri="$ACCEPTANCE_DATABASE_URI" \
             -accrual-binary-path=cmd/accrual/accrual_linux_amd64 \
             -accrual-host=localhost \
             -accrual-port=$(random unused-port) \
-            -accrual-database-uri="postgresql://postgres:postgres@postgres/praktikum?sslmode=disable"
+            -accrual-database-uri="$ACCEPTANCE_DATABASE_URI"
