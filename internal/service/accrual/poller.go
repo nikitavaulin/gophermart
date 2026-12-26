@@ -59,42 +59,40 @@ func (p *Poller) pollPending(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		p.pollOrder(ctx, number)
+		if delay := p.pollOrder(ctx, number); delay > 0 && !wait(ctx, delay) {
+			return
+		}
 	}
 }
 
-func (p *Poller) pollOrder(ctx context.Context, number string) {
-	for ctx.Err() == nil {
-		result, err := p.client.GetOrder(ctx, number)
-		if ctx.Err() != nil {
-			return
-		}
-
-		if err != nil {
-			var rateLimit *accrual.RateLimitError
-			if errors.As(err, &rateLimit) {
-				delay := p.interval
-				if rateLimit.RetryAfter != nil && *rateLimit.RetryAfter > 0 {
-					delay = *rateLimit.RetryAfter
-				}
-				p.log.Warn("accrual rate limit", zap.Duration("retry_after", delay), zap.Error(err))
-				if !wait(ctx, delay) {
-					return
-				}
-				continue
-			}
-			p.log.Error("get accrual calculation", zap.String("order", number), zap.Error(err))
-			return
-		}
-
-		if result == nil || result.Status == models.OrderStatusNew {
-			return
-		}
-		if err := p.repo.ApplyCalculation(ctx, number, result.Status, result.Accrual); err != nil && ctx.Err() == nil {
-			p.log.Error("apply accrual calculation", zap.String("order", number), zap.Error(err))
-		}
-		return
+// pollOrder returns the delay before the next request when accrual is rate-limited.
+func (p *Poller) pollOrder(ctx context.Context, number string) time.Duration {
+	result, err := p.client.GetOrder(ctx, number)
+	if ctx.Err() != nil {
+		return 0
 	}
+
+	if err != nil {
+		var rateLimit *accrual.RateLimitError
+		if errors.As(err, &rateLimit) {
+			delay := p.interval
+			if rateLimit.RetryAfter != nil && *rateLimit.RetryAfter > 0 {
+				delay = *rateLimit.RetryAfter
+			}
+			p.log.Warn("accrual rate limit", zap.Duration("retry_after", delay), zap.Error(err))
+			return delay
+		}
+		p.log.Error("get accrual calculation", zap.String("order", number), zap.Error(err))
+		return 0
+	}
+
+	if result == nil || result.Status == models.OrderStatusNew {
+		return 0
+	}
+	if err := p.repo.ApplyCalculation(ctx, number, result.Status, result.Accrual); err != nil && ctx.Err() == nil {
+		p.log.Error("apply accrual calculation", zap.String("order", number), zap.Error(err))
+	}
+	return 0
 }
 
 func wait(ctx context.Context, delay time.Duration) bool {

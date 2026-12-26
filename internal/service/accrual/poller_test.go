@@ -164,11 +164,67 @@ func TestRunPausesAllRequestsAfterRateLimit(t *testing.T) {
 
 				New(repo, client, testPollInterval, zap.NewNop()).Run(ctx)
 
-				assert.Equal(t, []request{{"18", 0}, {"18", tt.wantDelay}, {"59", tt.wantDelay}}, requests)
+				assert.Equal(t, []request{{"18", 0}, {"59", tt.wantDelay}}, requests)
 				assert.Equal(t, []time.Duration{0, tt.wantDelay + testPollInterval}, listTimes)
 			})
 		})
 	}
+}
+
+func TestRunContinuesPollingLaterOrdersAfterRepeatedRateLimits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		start := time.Now()
+		retryAfter := time.Minute
+		type request struct {
+			number string
+			at     time.Duration
+		}
+		wantRequests := []request{
+			{"18", 0},
+			{"59", retryAfter},
+			{"18", retryAfter + testPollInterval},
+			{"0", 2*retryAfter + testPollInterval},
+		}
+		var requests []request
+		var applied []string
+		listCalls := 0
+		repo := repositoryStub{
+			listPending: func(context.Context) ([]string, error) {
+				listCalls++
+				switch listCalls {
+				case 1:
+					return []string{"18", "59"}, nil
+				case 2:
+					return []string{"18", "0"}, nil
+				default:
+					cancel()
+					return nil, nil
+				}
+			},
+			applyCalculation: func(_ context.Context, number string, _ models.OrderStatus, _ *pgtype.Numeric) error {
+				applied = append(applied, number)
+				return nil
+			},
+		}
+		client := getOrderFunc(func(_ context.Context, number string) (*accrual.OrderResult, error) {
+			attempt := request{number, time.Since(start)}
+			require.Less(t, len(requests), len(wantRequests), "unexpected request: %+v", attempt)
+			require.Equal(t, wantRequests[len(requests)], attempt)
+			requests = append(requests, attempt)
+			if number == "18" {
+				return nil, &accrual.RateLimitError{RetryAfter: &retryAfter}
+			}
+			return &accrual.OrderResult{Number: number, Status: models.OrderStatusProcessed}, nil
+		})
+
+		New(repo, client, testPollInterval, zap.NewNop()).Run(ctx)
+
+		assert.Len(t, requests, len(wantRequests))
+		assert.Equal(t, []string{"59", "0"}, applied)
+		assert.Equal(t, 3, listCalls)
+	})
 }
 
 func TestRunRetriesAfterClientAndRepositoryErrors(t *testing.T) {
