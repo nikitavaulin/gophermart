@@ -10,7 +10,7 @@ import (
 )
 
 // List returns the user's orders from newest to oldest.
-func (r *OrdersRepository) List(ctx context.Context, userID int64) ([]models.Order, error) {
+func (r *Repository) List(ctx context.Context, userID int64) ([]models.Order, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.pool.OperationTime())
 	defer cancel()
 

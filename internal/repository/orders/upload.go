@@ -8,7 +8,7 @@ import (
 )
 
 // Upload creates a new order or checks the owner of an existing order.
-func (r *OrdersRepository) Upload(ctx context.Context, userID int64, number string) (bool, error) {
+func (r *Repository) Upload(ctx context.Context, userID int64, number string) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.pool.OperationTime())
 	defer cancel()
 

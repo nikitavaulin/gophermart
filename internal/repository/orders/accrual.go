@@ -12,7 +12,7 @@ import (
 )
 
 // ListPending returns unfinished order numbers from oldest to newest.
-func (r *OrdersRepository) ListPending(ctx context.Context) ([]string, error) {
+func (r *Repository) ListPending(ctx context.Context) ([]string, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.pool.OperationTime())
 	defer cancel()
 
@@ -44,7 +44,7 @@ func (r *OrdersRepository) ListPending(ctx context.Context) ([]string, error) {
 
 // ApplyCalculation updates an unfinished order and credits its accrual atomically.
 // An order in a terminal state is left as is, including during concurrent updates.
-func (r *OrdersRepository) ApplyCalculation(ctx context.Context, number string, status models.OrderStatus, amount *pgtype.Numeric) error {
+func (r *Repository) ApplyCalculation(ctx context.Context, number string, status models.OrderStatus, amount *pgtype.Numeric) error {
 	if status == models.OrderStatusNew {
 		return nil
 	}

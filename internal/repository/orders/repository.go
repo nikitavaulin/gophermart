@@ -3,12 +3,12 @@ package orders
 
 import "github.com/nikitavaulin/gophermart/internal/postgres"
 
-// OrdersRepository manages order records in PostgreSQL.
-type OrdersRepository struct {
+// Repository manages order records in PostgreSQL.
+type Repository struct {
 	pool *postgres.Pool
 }
 
 // New creates an order repository backed by pool.
-func New(pool *postgres.Pool) *OrdersRepository {
-	return &OrdersRepository{pool: pool}
+func New(pool *postgres.Pool) *Repository {
+	return &Repository{pool: pool}
 }
