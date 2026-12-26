@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"time"
 
@@ -28,13 +29,25 @@ func NewServer(addr string) *Server {
 	}}
 }
 
-// RegisterRouter sets the request handler and applies server-wide middleware. Call it before Run.
+// RegisterRouter sets the request handler and applies server-wide middleware. Call it before Run or Serve.
 func (s *Server) RegisterRouter(router http.Handler, middlewares ...Middleware) {
 	s.httpServer.Handler = applyMiddleware(router, middlewares...)
 }
 
-// Run serves HTTP and shuts down the server when ctx is canceled.
+// Run listens on the configured address and shuts down the server when ctx is canceled.
 func (s *Server) Run(ctx context.Context) error {
+	return s.run(ctx, s.httpServer.Addr, s.httpServer.ListenAndServe)
+}
+
+// Serve serves HTTP on an open listener and shuts down when ctx is canceled.
+// Serving closes the listener when it stops. The caller handles failures before serving starts.
+func (s *Server) Serve(ctx context.Context, listener net.Listener) error {
+	return s.run(ctx, listener.Addr().String(), func() error {
+		return s.httpServer.Serve(listener)
+	})
+}
+
+func (s *Server) run(ctx context.Context, addr string, serve func() error) error {
 	if ctx.Err() != nil {
 		return nil
 	}
@@ -43,11 +56,11 @@ func (s *Server) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	log.Info("starting HTTP server", zap.String("address", s.httpServer.Addr))
+	log.Info("starting HTTP server", zap.String("address", addr))
 
 	serveErrors := make(chan error, 1)
 	go func() {
-		serveErrors <- s.httpServer.ListenAndServe()
+		serveErrors <- serve()
 	}()
 
 	var serveErr, shutdownErr error

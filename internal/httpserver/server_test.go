@@ -113,6 +113,41 @@ func TestServerRunReturnsListenError(t *testing.T) {
 	require.ErrorAs(t, err, &addrErr)
 }
 
+func TestServerServesOnAlreadyOpenListener(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer listener.Close()
+
+	addr := listener.Addr().String()
+	server := NewServer(addr)
+	server.RegisterRouter(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		done <- server.Serve(ctx, listener)
+	}()
+
+	client := &http.Client{Timeout: 2 * time.Second}
+	defer client.CloseIdleConnections()
+	response, err := client.Get("http://" + addr)
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	assert.Equal(t, http.StatusNoContent, response.StatusCode)
+
+	cancel()
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not stop after cancellation")
+	}
+	require.ErrorIs(t, listener.Close(), net.ErrClosed)
+}
+
 func TestServerRunAfterShutdown(t *testing.T) {
 	server := NewServer("127.0.0.1:0")
 	require.NoError(t, server.httpServer.Shutdown(t.Context()))

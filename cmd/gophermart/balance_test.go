@@ -63,8 +63,8 @@ func startBalanceTestServer(t *testing.T, uri, accrualURL string) (*http.Client,
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
 	addr := listener.Addr().String()
-	require.NoError(t, listener.Close())
 
 	t.Setenv("JWT_SECRET", strings.Repeat("s", 32))
 	t.Setenv("COOKIE_SECURE", "false")
@@ -72,7 +72,7 @@ func startBalanceTestServer(t *testing.T, uri, accrualURL string) (*http.Client,
 	var stdout, stderr bytes.Buffer
 	done := make(chan int, 1)
 	go func() {
-		done <- run(ctx, []string{"-a", addr, "-d", uri, "-r", accrualURL}, &stdout, &stderr)
+		done <- runWithListener(ctx, []string{"-d", uri, "-r", accrualURL}, &stdout, &stderr, listener)
 	}()
 	t.Cleanup(func() {
 		cancel()

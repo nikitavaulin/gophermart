@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -46,6 +47,10 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	return runWithListener(ctx, args, stdout, stderr, nil)
+}
+
+func runWithListener(ctx context.Context, args []string, stdout, stderr io.Writer, listener net.Listener) int {
 	cfg, err := config.LoadWithEnvFile(args, ".env", os.LookupEnv)
 	if errors.Is(err, flag.ErrHelp) {
 		config.PrintUsage(stdout)
@@ -113,7 +118,12 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		httpserver.LogRequests(log.Logger),
 		httpserver.RecoverPanics(log.Logger),
 	)
-	if err := server.Run(ctx); err != nil {
+	if listener == nil {
+		err = server.Run(ctx)
+	} else {
+		err = server.Serve(ctx, listener)
+	}
+	if err != nil {
 		log.Error("HTTP server failed", zap.Error(err))
 		return 1
 	}
