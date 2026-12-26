@@ -39,7 +39,7 @@ func (h *Transport) Routes() []httpserver.Route {
 		{
 			Method:      http.MethodGet,
 			Path:        "/api/user/balance",
-			Handler:     h.Get,
+			Handler:     h.get,
 			Middlewares: []httpserver.Middleware{authorize},
 		},
 		{

@@ -12,7 +12,7 @@ type balanceResponse struct {
 	Withdrawn pgtype.Numeric `json:"withdrawn"`
 }
 
-func (h *Transport) Get(w http.ResponseWriter, r *http.Request) {
+func (h *Transport) get(w http.ResponseWriter, r *http.Request) {
 	userID, ok := httpserver.UserIDFromContext(r.Context())
 	if !ok {
 		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
