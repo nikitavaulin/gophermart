@@ -29,6 +29,8 @@ func TestWithdrawRoute(t *testing.T) {
 
 	const order = "00000000000000000000000000000018"
 	const body = `{"order":"` + order + `","sum":1.234567890123456789e-1}`
+	const maxBytes = 1 << 20
+	bodyAtLimit := body + strings.Repeat(" ", maxBytes-len(body))
 	for _, tt := range []struct {
 		name        string
 		body        string
@@ -39,6 +41,8 @@ func TestWithdrawRoute(t *testing.T) {
 		repoErr     error
 	}{
 		{name: "success", body: body, token: token, status: http.StatusOK, repoCalled: true},
+		{name: "body at the limit", body: bodyAtLimit, token: token, status: http.StatusOK, repoCalled: true},
+		{name: "body over the limit", body: bodyAtLimit + " ", token: token, status: http.StatusBadRequest},
 		{name: "no cookie", body: body, status: http.StatusUnauthorized},
 		{name: "invalid cookie", body: body, token: "invalid", status: http.StatusUnauthorized},
 		{name: "invalid checksum", body: `{"order":"19","sum":1}`, token: token, status: http.StatusUnprocessableEntity},

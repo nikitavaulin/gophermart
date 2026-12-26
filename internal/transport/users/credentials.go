@@ -8,8 +8,6 @@ import (
 	"github.com/nikitavaulin/gophermart/internal/httpserver"
 )
 
-const maxCredentialsBody = 1 << 20
-
 type credentials struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
@@ -22,7 +20,7 @@ func readCredentials(w http.ResponseWriter, r *http.Request) (credentials, bool)
 	}
 
 	var creds credentials
-	if err := httpserver.ParseRequestBodyJSON(w, r, maxCredentialsBody, &creds); err != nil {
+	if err := httpserver.ParseRequestBodyJSON(w, r, httpserver.MaxRequestBodyBytes, &creds); err != nil {
 		http.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return credentials{}, false
 	}

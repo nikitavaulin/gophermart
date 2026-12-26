@@ -84,6 +84,35 @@ func TestUploadRejectsInvalidRequests(t *testing.T) {
 	}
 }
 
+func TestUploadBodySizeLimit(t *testing.T) {
+	const maxBytes = 1 << 20
+	manager, token := session(t)
+	for _, tt := range []struct {
+		name   string
+		size   int
+		status int
+	}{
+		{"at the limit", maxBytes, http.StatusAccepted},
+		{"one byte over the limit", maxBytes + 1, http.StatusBadRequest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			number := strings.Repeat("0", tt.size-2) + "18"
+			called := false
+			service := uploadFunc(func(_ context.Context, _ int64, got string) (bool, error) {
+				called = true
+				assert.True(t, got == number)
+				return true, nil
+			})
+			router := httpserver.NewRouter(orders.New(service, manager, zap.NewNop()).Routes()...)
+			body := struct{ io.Reader }{strings.NewReader(number)}
+			response := uploadRequest(router, "text/plain", body, token)
+
+			assert.Equal(t, tt.status, response.Code)
+			assert.Equal(t, tt.status == http.StatusAccepted, called)
+		})
+	}
+}
+
 func TestUploadRequiresSessionCookie(t *testing.T) {
 	manager, _ := session(t)
 	otherManager, err := auth.NewJWTManager(strings.Repeat("b", 32))

@@ -22,8 +22,9 @@ type Server struct {
 // NewServer creates a server that listens on addr.
 func NewServer(addr string) *Server {
 	return &Server{httpServer: &http.Server{
-		Addr:    addr,
-		Handler: http.NotFoundHandler(),
+		Addr:        addr,
+		Handler:     http.NotFoundHandler(),
+		ReadTimeout: 10 * time.Second,
 	}}
 }
 

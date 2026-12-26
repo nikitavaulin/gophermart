@@ -35,7 +35,7 @@ func TestParseRequestBodyText(t *testing.T) {
 	const body = " 00012345678903\n"
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 
-	text, err := httpserver.ParseRequestBodyText(request)
+	text, err := httpserver.ParseRequestBodyText(httptest.NewRecorder(), request, int64(len(body)))
 
 	require.NoError(t, err)
 	require.Equal(t, body, text)
@@ -44,7 +44,7 @@ func TestParseRequestBodyText(t *testing.T) {
 func TestParseRequestBodyTextRejectsEmptyBody(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/", nil)
 
-	_, err := httpserver.ParseRequestBodyText(request)
+	_, err := httpserver.ParseRequestBodyText(httptest.NewRecorder(), request, 1024)
 
 	require.Error(t, err)
 }
@@ -53,7 +53,7 @@ func TestParseRequestBodyTextReportsReadError(t *testing.T) {
 	readErr := errors.New("read failed")
 	request := httptest.NewRequest(http.MethodPost, "/", iotest.ErrReader(readErr))
 
-	_, err := httpserver.ParseRequestBodyText(request)
+	_, err := httpserver.ParseRequestBodyText(httptest.NewRecorder(), request, 1024)
 
 	require.ErrorIs(t, err, readErr)
 }

@@ -9,6 +9,9 @@ import (
 	"net/http"
 )
 
+// MaxRequestBodyBytes is the maximum size of a supported API request body.
+const MaxRequestBodyBytes = 1 << 20
+
 // IsJSONContentType reports whether contentType is application/json with optional parameters.
 func IsJSONContentType(contentType string) bool {
 	return isContentType(contentType, "application/json")
@@ -42,9 +45,9 @@ func ParseRequestBodyJSON(w http.ResponseWriter, r *http.Request, maxBytes int64
 	}
 }
 
-// ParseRequestBodyText reads a non-empty request body as text.
-func ParseRequestBodyText(r *http.Request) (string, error) {
-	body, err := io.ReadAll(r.Body)
+// ParseRequestBodyText reads a non-empty request body of at most maxBytes as text.
+func ParseRequestBodyText(w http.ResponseWriter, r *http.Request, maxBytes int64) (string, error) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBytes))
 	if err != nil {
 		return "", fmt.Errorf("read text body: %w", err)
 	}

@@ -2,7 +2,6 @@ package balance
 
 import (
 	"errors"
-	"math"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgtype"
@@ -28,7 +27,7 @@ func (h *Transport) withdraw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var request *withdrawalRequest
-	if err := httpserver.ParseRequestBodyJSON(w, r, math.MaxInt64, &request); err != nil || request == nil {
+	if err := httpserver.ParseRequestBodyJSON(w, r, httpserver.MaxRequestBodyBytes, &request); err != nil || request == nil {
 		http.Error(w, "invalid JSON body", http.StatusBadRequest)
 		return
 	}

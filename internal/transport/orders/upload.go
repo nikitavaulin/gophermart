@@ -20,7 +20,7 @@ func (h *OrdersTransportHTTP) Upload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid content type", http.StatusBadRequest)
 		return
 	}
-	number, err := httpserver.ParseRequestBodyText(r)
+	number, err := httpserver.ParseRequestBodyText(w, r, httpserver.MaxRequestBodyBytes)
 	if err != nil {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
