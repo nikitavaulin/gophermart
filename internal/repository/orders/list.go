@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/nikitavaulin/gophermart/internal/models"
 )
 
@@ -22,18 +24,16 @@ func (r *OrdersRepository) List(ctx context.Context, userID int64) ([]models.Ord
 	if err != nil {
 		return nil, fmt.Errorf("query user orders: %w", err)
 	}
-	defer rows.Close()
-
-	var orders []models.Order
-	for rows.Next() {
+	orders, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.Order, error) {
 		var order models.Order
-		if err := rows.Scan(&order.Number, &order.Status, &order.Accrual, &order.UploadedAt); err != nil {
-			return nil, fmt.Errorf("scan user order: %w", err)
-		}
-		orders = append(orders, order)
-	}
-	if err := rows.Err(); err != nil {
+		err := row.Scan(&order.Number, &order.Status, &order.Accrual, &order.UploadedAt)
+		return order, err
+	})
+	if err != nil {
 		return nil, fmt.Errorf("read user orders: %w", err)
+	}
+	if len(orders) == 0 {
+		return nil, nil
 	}
 	return orders, nil
 }
